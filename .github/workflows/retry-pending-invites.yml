@@ -1,10 +1,12 @@
 name: Retry pending invites
 
-# Filet serveur : relance les invitations invite_status=pending depuis > 5 min.
+# Déclenchement MANUEL (dépannage) de la relance des invitations en attente.
+# La relance automatique tourne chaque minute via pg_cron côté Supabase
+# (migration 202611301000_consolidate_minutely_crons.sql), uniquement quand
+# une invitation est en attente. Plus de planification GitHub : elle ne
+# passait que 2 à 4 fois par jour et échouait dès que la base était bridée.
 
 on:
-  schedule:
-    - cron: '*/10 * * * *'
   workflow_dispatch: {}
 
 jobs:

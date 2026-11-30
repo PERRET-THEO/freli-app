@@ -21,7 +21,19 @@ serve(async (req) => {
     if (!cronSecret) {
       return jsonResponse({ error: 'CRON_SECRET non configuré' }, 500)
     }
-    if (req.headers.get('x-cron-secret') !== cronSecret) {
+    // Appelée par pg_cron (secret partagé app_internal_secrets.cron_shared,
+    // comme expire-stale-checkouts) ou manuellement (CRON_SECRET).
+    const headerSecret = req.headers.get('x-cron-secret') ?? ''
+    let authorized = headerSecret !== '' && headerSecret === cronSecret
+    if (!authorized && headerSecret) {
+      const { data } = await supabase
+        .from('app_internal_secrets')
+        .select('value')
+        .eq('key', 'cron_shared')
+        .maybeSingle()
+      authorized = Boolean(data?.value && data.value === headerSecret)
+    }
+    if (!authorized) {
       return jsonResponse({ error: 'Unauthorized' }, 401)
     }
 
