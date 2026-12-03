@@ -95,7 +95,7 @@ export function Navbar() {
           <button
             type="button"
             aria-label="Fermer le menu"
-            className="fixed inset-0 z-40 bg-black/50"
+            className="modal-backdrop-soft fixed inset-0 z-40"
             onClick={closeMenu}
           />
           <div

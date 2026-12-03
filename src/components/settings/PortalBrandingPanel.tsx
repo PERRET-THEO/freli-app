@@ -86,7 +86,7 @@ export function PortalBrandingPanel({
         onError={onLogoError}
       />
       {logoError ? (
-        <p className="text-sm font-body text-[var(--amber)]">{logoError}</p>
+        <p className="text-sm font-body text-[var(--danger)]">{logoError}</p>
       ) : null}
       <Input
         placeholder="Sous-titre (ex. Studio créatif à Paris)"
@@ -201,7 +201,7 @@ export function PortalBrandingPanel({
       {feedback ? (
         <p
           className={`text-sm font-body ${
-            feedback.type === 'success' ? 'text-[var(--mint)]' : 'text-[var(--amber)]'
+            feedback.type === 'success' ? 'text-[var(--mint-ink)]' : 'text-[var(--danger)]'
           }`}
         >
           {feedback.text}

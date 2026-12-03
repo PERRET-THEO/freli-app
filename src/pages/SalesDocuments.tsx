@@ -41,7 +41,7 @@ function normalize(s: string) {
 function KpiCard({ label, value, hint, tone = 'default' }: { label: string; value: string; hint?: string; tone?: 'default' | 'warning' | 'success' }) {
   const color =
     tone === 'warning'
-      ? 'text-[var(--status-action)]'
+      ? 'text-[var(--status-action-fg)]'
       : tone === 'success'
         ? 'text-[#0f8a63]'
         : 'text-[var(--ink)]'

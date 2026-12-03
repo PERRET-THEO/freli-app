@@ -96,7 +96,7 @@ export function TeamMembersPanel({ agencyId, currentUserId, isOwner }: TeamMembe
                 <button
                   type="button"
                   onClick={() => void handleRemove(member)}
-                  className="shrink-0 text-xs font-semibold text-[var(--amber)] hover:underline"
+                  className="shrink-0 text-xs font-semibold text-[var(--amber-ink)] hover:underline"
                 >
                   Retirer
                 </button>
@@ -125,8 +125,8 @@ export function TeamMembersPanel({ agencyId, currentUserId, isOwner }: TeamMembe
         </p>
       )}
 
-      {feedback ? <p className="text-sm font-body text-[var(--mint)]">{feedback}</p> : null}
-      {error ? <p className="text-sm font-body text-[var(--amber)]">{error}</p> : null}
+      {feedback ? <p className="text-sm font-body text-[var(--mint-ink)]">{feedback}</p> : null}
+      {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
     </div>
   )
 }

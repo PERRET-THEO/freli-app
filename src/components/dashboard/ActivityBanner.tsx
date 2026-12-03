@@ -178,7 +178,7 @@ export function ActivityBanner({
               {formatRelative(recentAutoReminder.lastReminderSentAt, now)}
             </p>
           </div>
-          <span className="rounded-full bg-[var(--white)] px-2.5 py-1 font-display text-[11px] font-bold text-[var(--accent)]">
+          <span className="rounded-full bg-[var(--white)] px-2.5 py-1 font-display text-xs font-bold text-[var(--accent)]">
             {remindersThisMonth} ce mois
           </span>
         </div>

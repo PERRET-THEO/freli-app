@@ -98,12 +98,12 @@ export function InvoicingSettingsDialog({ agencyId, onClose, onSaved }: Props) {
     : []
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(13,15,20,0.45)] backdrop-blur-[2px] p-0 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center modal-backdrop p-0 sm:items-center sm:p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] shadow-lg sm:rounded-[var(--radius-md)]"
+        className="modal-panel flex max-h-[92dvh] w-full max-w-xl flex-col rounded-t-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] sm:rounded-[var(--radius-md)]"
       >
         <div className="border-b border-[var(--border)] px-5 py-4">
           <h2 id={titleId} className="font-display text-lg font-bold text-[var(--ink)]">
@@ -273,7 +273,7 @@ export function InvoicingSettingsDialog({ agencyId, onClose, onSaved }: Props) {
                   value={settings.late_penalty_rate}
                   onChange={(e) => patch({ late_penalty_rate: e.target.value })}
                 />
-                <p className="mt-1 text-[11px] text-[var(--ink-muted)]">
+                <p className="mt-1 text-xs text-[var(--ink-muted)]">
                   Mention obligatoire. Minimum légal : trois fois le taux d’intérêt légal.
                 </p>
               </div>

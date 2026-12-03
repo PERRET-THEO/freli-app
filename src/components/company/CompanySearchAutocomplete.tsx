@@ -194,7 +194,7 @@ export function CompanySearchAutocomplete({
                     {company.raison_sociale}
                   </span>
                   {company.etat_administratif && company.etat_administratif !== 'A' ? (
-                    <span className="shrink-0 rounded-full bg-[var(--surface-warm)] px-2 py-0.5 text-[10px] font-body text-[var(--ink-muted)]">
+                    <span className="shrink-0 rounded-full bg-[var(--surface-warm)] px-2 py-0.5 text-xs font-body text-[var(--ink-muted)]">
                       Entreprise fermée
                     </span>
                   ) : null}

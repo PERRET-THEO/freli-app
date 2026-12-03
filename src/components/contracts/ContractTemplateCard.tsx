@@ -66,11 +66,11 @@ export function ContractTemplateCard({
       )}
       {template.pdf_url ? (
         isPositioned ? (
-          <span className="inline-flex items-center rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--mint)]">
+          <span className="inline-flex items-center rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--mint-ink)]">
             Signature positionnée
           </span>
         ) : (
-          <span className="inline-flex items-center rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--amber)]">
+          <span className="inline-flex items-center rounded-full bg-[var(--amber-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--amber-ink)]">
             Position par défaut
           </span>
         )

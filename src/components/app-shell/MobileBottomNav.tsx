@@ -41,7 +41,7 @@ function MobileMoreMenu() {
         aria-haspopup="menu"
       >
         <NavIcon icon={Ellipsis} size="sm" active={open} />
-        <span className="max-w-full truncate text-[10px] font-display font-bold uppercase tracking-wide">
+        <span className="max-w-full truncate text-xs font-body font-semibold">
           Plus
         </span>
       </button>
@@ -109,7 +109,7 @@ export function MobileBottomNav() {
             {({ isActive }) => (
               <>
                 <NavIcon icon={item.icon} size="sm" active={isActive} />
-                <span className="max-w-full truncate text-[10px] font-display font-bold uppercase tracking-wide">
+                <span className="max-w-full truncate text-xs font-body font-semibold">
                   {item.shortLabel ?? item.label}
                 </span>
               </>
@@ -125,7 +125,7 @@ export function MobileBottomNav() {
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--white)] shadow-[0_4px_16px_rgba(91,110,245,0.45)]">
             <NavIcon icon={NEW_PROJECT_NAV.icon} active />
           </span>
-          <span className="mt-0.5 max-w-[4rem] truncate text-center text-[10px] font-display font-bold uppercase leading-tight tracking-wide text-[var(--accent)]">
+          <span className="mt-0.5 max-w-[4.5rem] truncate text-center text-xs font-body font-semibold leading-tight text-[var(--accent)]">
             {NEW_PROJECT_NAV.shortLabel}
           </span>
         </Link>
@@ -141,7 +141,7 @@ export function MobileBottomNav() {
           {({ isActive }) => (
             <>
               <NavIcon icon={MOBILE_PRIMARY_NAV[2].icon} size="sm" active={isActive} />
-              <span className="max-w-full truncate text-[10px] font-display font-bold uppercase tracking-wide">
+              <span className="max-w-full truncate text-xs font-body font-semibold">
                 {MOBILE_PRIMARY_NAV[2].label}
               </span>
             </>

@@ -45,13 +45,13 @@ export function ContractGenerationStepper({ activeStep, uiPhase }: ContractGener
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]'
                     : done
-                      ? 'border-[var(--mint)]/40 bg-[var(--mint-soft)]/40 text-[var(--mint)]'
+                      ? 'border-[var(--mint)]/40 bg-[var(--mint-soft)]/40 text-[var(--mint-ink)]'
                       : phaseClass
                 }`}
                 aria-current={active ? 'step' : undefined}
               >
                 <span
-                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold ${
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
                     active
                       ? 'bg-[var(--accent)] text-[var(--white)]'
                       : done

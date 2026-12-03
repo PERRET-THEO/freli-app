@@ -709,7 +709,7 @@ export function SalesDocumentEditor() {
                         {[selectedClient.address_street, selectedClient.address_postal_code, selectedClient.address_city]
                           .filter(Boolean)
                           .join(' ') || (
-                          <span className="text-[var(--status-action)]">
+                          <span className="text-[var(--status-action-fg)]">
                             Adresse manquante — à compléter sur la{' '}
                             <Link to={`/dashboard/client/${selectedClient.id}`} className="underline">
                               fiche client

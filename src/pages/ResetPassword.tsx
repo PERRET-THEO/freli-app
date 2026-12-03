@@ -153,7 +153,7 @@ export function ResetPassword() {
           />
         </div>
 
-        {error && <p className="text-sm font-body text-[var(--amber)]">{error}</p>}
+        {error && <p className="text-sm font-body text-[var(--danger)]">{error}</p>}
 
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? 'Mise à jour...' : 'Mettre à jour le mot de passe'}

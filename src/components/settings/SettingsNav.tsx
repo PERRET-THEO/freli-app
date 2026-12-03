@@ -123,7 +123,7 @@ export function SettingsNav({ activeId: activeIdProp }: SettingsNavProps) {
   return (
     <>
       <nav className="sticky top-4 hidden min-w-0 space-y-1 lg:block" aria-label="Sections paramètres">
-        <p className="mb-2 px-3 text-[10px] font-display font-bold uppercase tracking-[0.18em] text-[var(--ink-muted)]">
+        <p className="mb-2 px-3 text-xs font-display font-bold uppercase tracking-[0.18em] text-[var(--ink-muted)]">
           Sections
         </p>
         {SECTIONS.map((section) => (

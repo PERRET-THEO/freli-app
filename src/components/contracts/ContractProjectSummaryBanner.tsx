@@ -10,7 +10,7 @@ type ContractProjectSummaryBannerProps = {
 function SummaryBlock({ label, lines }: { label: string; lines: string[] }) {
   return (
     <div className="min-w-0 flex-1">
-      <p className="text-[10px] font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+      <p className="text-xs font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
         {label}
       </p>
       <div className="mt-1 space-y-0.5">

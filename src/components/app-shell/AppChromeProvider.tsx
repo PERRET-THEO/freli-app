@@ -1,13 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import {
-  NAV_THEME_COOKIE,
-  SIDEBAR_COOKIE,
-  SIDEBAR_COOKIE_MAX_AGE,
-} from './navConfig'
-import {
-  AppChromeContext,
-  type NavTheme,
-} from './appChromeContext'
+import { NAV_THEME_COOKIE, SIDEBAR_COOKIE_MAX_AGE } from './navConfig'
+import { AppChromeContext, type NavTheme } from './appChromeContext'
+import { canHover, parseSidebarMode, SIDEBAR_MODE_COOKIE, type SidebarMode } from './sidebarPeek'
 
 function readCookie(name: string): string | null {
   if (typeof document === 'undefined') return null
@@ -19,13 +13,17 @@ function writeCookie(name: string, value: string) {
   document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
-function readInitialCollapsed(): boolean {
+function readInitialMode(): SidebarMode {
   if (typeof document !== 'undefined') {
     const attr = document.documentElement.getAttribute('data-sidebar')
-    if (attr === 'collapsed') return true
-    if (attr === 'expanded') return false
+    if (attr === 'auto' || attr === 'pinned') return attr
   }
-  return readCookie(SIDEBAR_COOKIE) === '1'
+  return parseSidebarMode(readCookie(SIDEBAR_MODE_COOKIE), canHover())
+}
+
+function applyMode(mode: SidebarMode) {
+  document.documentElement.setAttribute('data-sidebar', mode)
+  writeCookie(SIDEBAR_MODE_COOKIE, mode)
 }
 
 function readInitialTheme(): NavTheme {
@@ -38,19 +36,20 @@ function readInitialTheme(): NavTheme {
 }
 
 export function AppChromeProvider({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsedState] = useState(readInitialCollapsed)
+  const [sidebarMode, setSidebarModeState] = useState<SidebarMode>(readInitialMode)
+  const [peekOpen, setPeekOpen] = useState(false)
   const [navTheme, setNavThemeState] = useState<NavTheme>(readInitialTheme)
   const [commandOpen, setCommandOpen] = useState(false)
 
-  const setCollapsed = useCallback((value: boolean) => {
-    setCollapsedState(value)
-    document.documentElement.setAttribute('data-sidebar', value ? 'collapsed' : 'expanded')
-    writeCookie(SIDEBAR_COOKIE, value ? '1' : '0')
+  const setSidebarMode = useCallback((mode: SidebarMode) => {
+    setSidebarModeState(mode)
+    setPeekOpen(false)
+    applyMode(mode)
   }, [])
 
-  const toggleCollapsed = useCallback(() => {
-    setCollapsed(!collapsed)
-  }, [collapsed, setCollapsed])
+  const toggleSidebarMode = useCallback(() => {
+    setSidebarMode(sidebarMode === 'pinned' ? 'auto' : 'pinned')
+  }, [sidebarMode, setSidebarMode])
 
   const setNavTheme = useCallback((theme: NavTheme) => {
     setNavThemeState(theme)
@@ -63,9 +62,9 @@ export function AppChromeProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-sidebar', collapsed ? 'collapsed' : 'expanded')
+    document.documentElement.setAttribute('data-sidebar', sidebarMode)
     document.documentElement.setAttribute('data-nav-theme', navTheme)
-  }, [collapsed, navTheme])
+  }, [sidebarMode, navTheme])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -87,12 +86,12 @@ export function AppChromeProvider({ children }: { children: ReactNode }) {
 
       if (event.key === '[') {
         event.preventDefault()
-        setCollapsedState((prev) => {
-          const next = !prev
-          document.documentElement.setAttribute('data-sidebar', next ? 'collapsed' : 'expanded')
-          writeCookie(SIDEBAR_COOKIE, next ? '1' : '0')
+        setSidebarModeState((prev) => {
+          const next: SidebarMode = prev === 'pinned' ? 'auto' : 'pinned'
+          applyMode(next)
           return next
         })
+        setPeekOpen(false)
       }
     }
 
@@ -100,11 +99,16 @@ export function AppChromeProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  const collapsed = sidebarMode === 'auto' && !peekOpen
+
   const value = useMemo(
     () => ({
       collapsed,
-      setCollapsed,
-      toggleCollapsed,
+      sidebarMode,
+      setSidebarMode,
+      toggleSidebarMode,
+      peekOpen,
+      setPeekOpen,
       navTheme,
       setNavTheme,
       commandOpen,
@@ -113,8 +117,10 @@ export function AppChromeProvider({ children }: { children: ReactNode }) {
     }),
     [
       collapsed,
-      setCollapsed,
-      toggleCollapsed,
+      sidebarMode,
+      setSidebarMode,
+      toggleSidebarMode,
+      peekOpen,
       navTheme,
       setNavTheme,
       commandOpen,
@@ -124,4 +130,3 @@ export function AppChromeProvider({ children }: { children: ReactNode }) {
 
   return <AppChromeContext.Provider value={value}>{children}</AppChromeContext.Provider>
 }
-

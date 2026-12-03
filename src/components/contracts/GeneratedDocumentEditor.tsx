@@ -299,9 +299,9 @@ export function GeneratedDocumentEditor({
           className={`rounded-full px-2 py-0.5 text-xs font-body font-medium ${
             isDraft
               ? uiPhase === 'reviewable'
-                ? 'bg-[var(--amber-soft)] text-[var(--amber)]'
+                ? 'bg-[var(--amber-soft)] text-[var(--amber-ink)]'
                 : 'bg-[var(--accent-soft)] text-[var(--accent)]'
-              : 'bg-[var(--mint-soft)] text-[var(--mint)]'
+              : 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
           }`}
         >
           {isDraft ? (uiPhase === 'reviewable' ? 'À finaliser' : 'Brouillon') : 'Finalisé'}
@@ -459,7 +459,7 @@ export function GeneratedDocumentEditor({
         </p>
       ) : null}
 
-      <p className="mt-3 text-[10px] font-body text-[var(--ink-muted)]">
+      <p className="mt-3 text-xs font-body text-[var(--ink-muted)]">
         Contenu assisté par IA — vous restez responsable du document envoyé au client.
       </p>
 
@@ -467,8 +467,8 @@ export function GeneratedDocumentEditor({
         {feedback}
         {errorMsg}
       </div>
-      {feedback ? <p className="mt-2 text-sm font-body text-[var(--mint)]">{feedback}</p> : null}
-      {errorMsg ? <p className="mt-2 text-sm font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {feedback ? <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{feedback}</p> : null}
+      {errorMsg ? <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p> : null}
 
       {previewHtml ? (
         <ContractPreviewModal

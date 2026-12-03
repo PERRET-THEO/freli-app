@@ -157,7 +157,7 @@ export function ContractGeneratorPanel({
       {generationPhase === 'thinking' ? <ContractGenerationSkeleton /> : null}
       {generationPhase === 'error' && errorMsg ? (
         <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)]/30 p-3">
-          <p className="text-sm font-body text-[var(--amber)]">{errorMsg}</p>
+          <p className="text-sm font-body text-[var(--danger)]">{errorMsg}</p>
           <Button
             variant="secondary"
             className="mt-2"
@@ -225,7 +225,7 @@ export function ContractGeneratorPanel({
           </details>
         ) : documentsBlock}
         {errorMsg && generationPhase !== 'error' ? (
-          <p className="mt-2 text-sm font-body text-[var(--amber)]">{errorMsg}</p>
+          <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p>
         ) : null}
       </Card>
     )
@@ -270,7 +270,7 @@ export function ContractGeneratorPanel({
       ) : null}
 
       {errorMsg && generationPhase !== 'error' ? (
-        <p className="mt-2 text-sm font-body text-[var(--amber)]">{errorMsg}</p>
+        <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p>
       ) : null}
     </Card>
   )

@@ -106,7 +106,7 @@ export function TemplateItemCard({
               disabled={item.disabled}
               className={`w-full px-4 py-2 text-left text-sm font-body transition disabled:opacity-50 ${
                 item.destructive
-                  ? 'text-[#EF4444] hover:bg-[#FEF2F2]'
+                  ? 'text-[var(--danger)] hover:bg-[var(--danger-soft)]'
                   : 'text-[var(--ink)] hover:bg-[var(--surface)]'
               }`}
               onClick={() => {
@@ -159,7 +159,7 @@ export function TemplateCardFooterButton({
 
 export function DefaultBadge() {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-[3px] font-display text-[10px] font-extrabold uppercase tracking-wide text-[var(--accent)]">
+    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent-soft)] px-2 py-[3px] font-display text-xs font-extrabold uppercase tracking-wide text-[var(--accent)]">
       <span className="relative flex h-1.5 w-1.5">
         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-75" />
         <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />

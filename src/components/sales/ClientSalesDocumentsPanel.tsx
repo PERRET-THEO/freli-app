@@ -94,7 +94,7 @@ export function ClientSalesDocumentsPanel({ agencyId, clientId }: Props) {
             </div>
             <div className="rounded-[var(--radius-sm)] bg-[var(--surface)] px-2.5 py-2">
               <dt className="text-[var(--ink-muted)]">En retard</dt>
-              <dd className={`mt-0.5 font-semibold tabular-nums ${kpis.overdue > 0 ? 'text-[var(--status-action)]' : 'text-[var(--ink)]'}`}>
+              <dd className={`mt-0.5 font-semibold tabular-nums ${kpis.overdue > 0 ? 'text-[var(--status-action-fg)]' : 'text-[var(--ink)]'}`}>
                 {formatMoney(kpis.overdue)}
               </dd>
             </div>

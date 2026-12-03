@@ -354,8 +354,8 @@ export function SignatureModal({
   }, [accepted, pdfUrl, contractName, clientName, clientEmail, projectToken, checklistItemId, signaturePage, sxNorm, syNorm, swNorm, shNorm, onComplete])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-[var(--ink)]/50 p-0 sm:items-center sm:p-4 sm:py-6">
-      <div className="flex h-dvh w-full max-w-4xl flex-col overflow-hidden bg-[var(--white)] shadow-2xl sm:h-auto sm:max-h-[min(92dvh,920px)] sm:rounded-[var(--radius-lg)]">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-stretch justify-center p-0 sm:items-center sm:p-4 sm:py-6">
+      <div className="modal-panel flex h-dvh w-full max-w-4xl flex-col overflow-hidden bg-[var(--white)] sm:h-auto sm:max-h-[min(92dvh,920px)] sm:rounded-[var(--radius-lg)]">
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 pb-3 pt-[max(0.75rem,var(--safe-top))] sm:px-6 sm:py-4 sm:pt-4">
           <h2 className="font-display text-lg font-bold text-[var(--ink)] sm:text-xl">Signez le document</h2>
           <button
@@ -431,7 +431,7 @@ export function SignatureModal({
                     {numPages > 0 &&
                       Array.from({ length: numPages }, (_, idx) => (
                         <div key={idx} className="w-full max-w-[720px]">
-                          <p className="mb-2 font-body text-[11px] font-medium uppercase tracking-wide text-[var(--ink-muted)]">
+                          <p className="mb-2 font-body text-xs font-medium uppercase tracking-wide text-[var(--ink-muted)]">
                             Page {idx + 1} / {numPages}
                           </p>
                           <div className="overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] shadow-sm">

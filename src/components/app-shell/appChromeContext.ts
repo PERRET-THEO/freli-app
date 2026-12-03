@@ -1,11 +1,17 @@
 import { useContext, createContext } from 'react'
+import type { SidebarMode } from './sidebarPeek'
 
 export type NavTheme = 'dark' | 'light'
 
 export type AppChromeContextValue = {
+  /** Rendu en rail d'icônes (mode auto, aperçu fermé). */
   collapsed: boolean
-  setCollapsed: (value: boolean) => void
-  toggleCollapsed: () => void
+  sidebarMode: SidebarMode
+  setSidebarMode: (mode: SidebarMode) => void
+  toggleSidebarMode: () => void
+  /** Aperçu au survol ouvert (mode auto uniquement). */
+  peekOpen: boolean
+  setPeekOpen: (open: boolean) => void
   navTheme: NavTheme
   setNavTheme: (theme: NavTheme) => void
   commandOpen: boolean

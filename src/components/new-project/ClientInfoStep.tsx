@@ -105,7 +105,7 @@ type ClientInfoStepProps = {
 function FieldError({ id, message }: { id?: string; message?: string }) {
   if (!message) return null
   return (
-    <p id={id} className="mt-1 text-xs font-body text-[var(--amber)]" role="alert">
+    <p id={id} className="mt-1 text-xs font-body text-[var(--danger)]" role="alert">
       {message}
     </p>
   )
@@ -755,9 +755,9 @@ export function ClientInfoStep({
         </>
       ) : null}
 
-      {error ? <p className="break-words text-sm font-body text-[var(--amber)]">{error}</p> : null}
+      {error ? <p className="break-words text-sm font-body text-[var(--danger)]">{error}</p> : null}
       {conflictHint ? (
-        <p className="text-sm font-body text-[var(--amber)]" role="alert">
+        <p className="text-sm font-body text-[var(--danger)]" role="alert">
           {conflictHint}
         </p>
       ) : null}

@@ -5,6 +5,7 @@ import {
   MOBILE_PRIMARY_NAV,
   PRIMARY_NAV,
   allNavigableDestinations,
+  matchesActivePrefix,
 } from './navConfig'
 
 describe('navConfig', () => {
@@ -28,7 +29,7 @@ describe('navConfig', () => {
     expect(MOBILE_PRIMARY_NAV.map((item) => item.label)).toEqual([
       "Vue d'ensemble",
       'Clients',
-      'Contrats',
+      'Modèles',
     ])
     expect(MOBILE_MORE_NAV.map((item) => item.label)).toEqual([
       'Devis & factures',
@@ -49,5 +50,23 @@ describe('navConfig', () => {
     const sales = PRIMARY_NAV.find((item) => item.id === 'sales')
     expect(sales?.to).toBe('/dashboard/documents')
     expect(sales?.label).toBe('Devis & factures')
+  })
+
+  it('nomme la destination des modèles comme sa page (« Modèles & signature »)', () => {
+    const templates = PRIMARY_NAV.find((item) => item.id === 'contracts')
+    expect(templates?.label).toBe('Modèles')
+    expect(templates?.to).toBe('/dashboard/templates')
+  })
+
+  it('garde « Clients » actif sur une fiche client', () => {
+    const clients = PRIMARY_NAV.find((item) => item.id === 'clients')!
+    expect(matchesActivePrefix(clients, '/dashboard/client/abc-123')).toBe(true)
+  })
+
+  it("n'active pas « Clients » ailleurs", () => {
+    const clients = PRIMARY_NAV.find((item) => item.id === 'clients')!
+    expect(matchesActivePrefix(clients, '/dashboard/documents')).toBe(false)
+    const sales = PRIMARY_NAV.find((item) => item.id === 'sales')!
+    expect(matchesActivePrefix(sales, '/dashboard/client/abc-123')).toBe(false)
   })
 })

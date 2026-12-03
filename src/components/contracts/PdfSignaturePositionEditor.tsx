@@ -251,7 +251,7 @@ export function PdfSignaturePositionEditor({
         />
       </div>
 
-      {errorMsg ? <p className="text-sm font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {errorMsg ? <p className="text-sm font-body text-[var(--danger)]">{errorMsg}</p> : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <Button onClick={() => void handleSave()} disabled={saving || pdfLoading} className="w-full sm:w-auto">

@@ -243,7 +243,7 @@ export function ReminderSettingsPanel({
           <span
             className={`rounded-full px-2 py-0.5 text-xs font-body font-medium ${
               aiEnabled
-                ? 'bg-[var(--mint-soft)] text-[var(--mint)]'
+                ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
                 : 'bg-[var(--surface-warm)] text-[var(--ink-muted)]'
             }`}
           >
@@ -372,7 +372,7 @@ export function ReminderSettingsPanel({
       {feedback ? (
         <p
           className={`text-sm font-body ${
-            feedback.type === 'success' ? 'text-[var(--mint)]' : 'text-[var(--amber)]'
+            feedback.type === 'success' ? 'text-[var(--mint-ink)]' : 'text-[var(--danger)]'
           }`}
         >
           {feedback.text}

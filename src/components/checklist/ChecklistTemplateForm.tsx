@@ -131,8 +131,8 @@ export function ChecklistTemplateForm({
   )
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/45 px-4 py-6">
-      <Card className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
+      <Card className="modal-panel flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden">
         <div className="shrink-0">
           <h2 className="font-display text-2xl font-bold text-[var(--ink)]">
             {mode === 'create' ? 'Nouveau modèle de checklist' : 'Modifier le modèle'}
@@ -202,7 +202,7 @@ export function ChecklistTemplateForm({
             />
           )}
 
-          {error ? <p className="text-sm font-body text-[var(--amber)]">{error}</p> : null}
+          {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
         </div>
 
         <div className="mt-5 flex shrink-0 gap-3 border-t border-[var(--border)] pt-4">

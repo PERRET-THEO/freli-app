@@ -37,7 +37,7 @@ export function KpiGrid({
       <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         <Card className="relative overflow-hidden p-3 sm:p-5">
           <div className="flex items-start justify-between gap-1">
-            <p className="text-[10px] font-display font-bold uppercase tracking-wide text-[var(--ink-muted)] sm:text-xs">
+            <p className="text-xs font-display font-bold uppercase tracking-wide text-[var(--ink-muted)] sm:text-xs">
               Projets actifs
             </p>
             {activeProjects > 0 && (
@@ -50,13 +50,13 @@ export function KpiGrid({
           <p className="mt-1 font-display text-2xl font-extrabold text-[var(--ink)] sm:mt-2 sm:text-3xl">
             {activeProjects}
           </p>
-          <p className="mt-0.5 text-[10px] font-body text-[var(--ink-muted)] sm:mt-1 sm:text-[11px]">
+          <p className="mt-0.5 text-xs font-body text-[var(--ink-muted)] sm:mt-1 sm:text-xs">
             {pendingProjects > 0 ? `+${pendingProjects} en attente` : 'aucun en attente'}
           </p>
         </Card>
 
         <Card className="relative overflow-hidden p-3 sm:p-5">
-          <p className="text-[10px] font-display font-bold uppercase tracking-wide text-[var(--ink-muted)] sm:text-xs">
+          <p className="text-xs font-display font-bold uppercase tracking-wide text-[var(--ink-muted)] sm:text-xs">
             Taux de complétion
           </p>
           <div className="mt-1 flex items-baseline gap-2 sm:mt-2">
@@ -64,12 +64,12 @@ export function KpiGrid({
               {averageCompletion}%
             </p>
             {averageCompletion >= 80 && (
-              <span className="font-display text-[10px] font-bold text-[var(--mint)]" aria-hidden>
+              <span className="font-display text-xs font-bold text-[var(--mint-ink)]" aria-hidden>
                 ↑
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-[10px] font-body text-[var(--ink-muted)] sm:mt-1 sm:text-[11px]">
+          <p className="mt-0.5 text-xs font-body text-[var(--ink-muted)] sm:mt-1 sm:text-xs">
             moyenne sur {formatCount(totalProjects, 'projet')}
           </p>
           <div className="mt-2 h-1 rounded-full bg-[var(--surface-warm)] sm:mt-3 sm:h-1.5">
@@ -81,14 +81,14 @@ export function KpiGrid({
         </Card>
 
         <Card className="relative overflow-hidden p-3 sm:p-5">
-          <p className="text-[10px] font-display font-bold uppercase tracking-wide text-[var(--ink-muted)] sm:text-xs">
+          <p className="text-xs font-display font-bold uppercase tracking-wide text-[var(--ink-muted)] sm:text-xs">
             Projets ce mois
           </p>
           <p className="mt-1 font-display text-2xl font-extrabold text-[var(--ink)] sm:mt-2 sm:text-3xl">
             {projectsThisMonth}
           </p>
           <p
-            className="mt-0.5 text-[10px] font-body text-[var(--ink-muted)] sm:mt-1 sm:text-[11px]"
+            className="mt-0.5 text-xs font-body text-[var(--ink-muted)] sm:mt-1 sm:text-xs"
             title={`Projets démarrés en ${monthLabel}`}
           >
             {formatCount(completedThisMonth, 'terminé')} · démarrés en {monthLabel}
@@ -97,13 +97,13 @@ export function KpiGrid({
 
         <Card className="relative overflow-hidden border border-[var(--accent)]/25 bg-gradient-to-br from-[var(--accent-soft)] to-[var(--white)] p-3 sm:p-5">
           <div className="flex items-center justify-between gap-1">
-            <p className="text-[10px] font-display font-bold uppercase tracking-wide text-[var(--accent)] sm:text-xs">
+            <p className="text-xs font-display font-bold uppercase tracking-wide text-[var(--accent)] sm:text-xs">
               Temps gagné
             </p>
             <button
               type="button"
               onClick={() => setShowTimeBreakdown((v) => !v)}
-              className="shrink-0 text-[10px] font-body font-semibold text-[var(--accent)] underline-offset-2 hover:underline"
+              className="shrink-0 text-xs font-body font-semibold text-[var(--accent)] underline-offset-2 hover:underline"
               aria-expanded={showTimeBreakdown}
               aria-label="Comment est calculé le temps gagné ?"
             >
@@ -116,7 +116,7 @@ export function KpiGrid({
                 {hoursSavedThisMonth}
                 <span className="text-base sm:text-lg">h</span>
               </p>
-              <p className="mt-0.5 text-[10px] font-body text-[var(--ink-muted)] sm:mt-1 sm:text-[11px]">
+              <p className="mt-0.5 text-xs font-body text-[var(--ink-muted)] sm:mt-1 sm:text-xs">
                 ce mois, grâce à l&apos;automatisation
               </p>
             </>
@@ -125,13 +125,13 @@ export function KpiGrid({
               <p className="mt-1 font-display text-sm font-bold text-[var(--ink)] sm:mt-2 sm:text-lg">
                 Pas encore ce mois
               </p>
-              <p className="mt-0.5 text-[10px] font-body text-[var(--ink-muted)] sm:mt-1 sm:text-[11px]">
+              <p className="mt-0.5 text-xs font-body text-[var(--ink-muted)] sm:mt-1 sm:text-xs">
                 Les relances auto et onboardings complétés s&apos;additionnent ici.
               </p>
             </>
           )}
           {showTimeBreakdown ? (
-            <p className="mt-2 text-[10px] font-body text-[var(--ink-muted)] sm:text-[11px]">
+            <p className="mt-2 text-xs font-body text-[var(--ink-muted)] sm:text-xs">
               {completedOnboardings} onboarding × 3h +{' '}
               {formatCount(autoRemindersThisMonth, 'relance', { plural: 'relances' })} auto × 10 min
             </p>

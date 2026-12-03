@@ -63,7 +63,7 @@ export function ClientPropertyPanel({
       <h2 className="font-display text-base font-semibold text-[var(--ink)]">Propriétés</h2>
 
       <section className="mt-4">
-        <p className="text-[11px] font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+        <p className="text-xs font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
           Contact
         </p>
         <ClientPropertyRow
@@ -126,7 +126,7 @@ export function ClientPropertyPanel({
       </section>
 
       <section className="mt-5">
-        <p className="text-[11px] font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+        <p className="text-xs font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
           Entreprise
         </p>
         <div className="mt-2">
@@ -224,7 +224,7 @@ export function ClientPropertyPanel({
       </section>
 
       <section className="mt-5">
-        <p className="text-[11px] font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+        <p className="text-xs font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
           Adresse
         </p>
         {addressEditing ? (
@@ -299,7 +299,7 @@ export function ClientPropertyPanel({
               </Button>
             </div>
             {statuses.address === 'error' ? (
-              <p className="text-[11px] font-body text-[#EF4444]">{errors.address}</p>
+              <p className="text-xs font-body text-[var(--danger)]">{errors.address}</p>
             ) : null}
           </div>
         ) : (
@@ -336,7 +336,7 @@ export function ClientPropertyPanel({
       </section>
 
       <section className="mt-5">
-        <p className="text-[11px] font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
+        <p className="text-xs font-body font-semibold uppercase tracking-wide text-[var(--ink-muted)]">
           Notes
         </p>
         <ClientPropertyRow

@@ -484,7 +484,7 @@ export function SignUp() {
               autoComplete="new-password"
             />
 
-            {error && <p className="text-sm font-body text-[var(--amber)]">{error}</p>}
+            {error && <p className="text-sm font-body text-[var(--danger)]">{error}</p>}
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Création…' : 'Accéder à Freli'}
@@ -535,7 +535,7 @@ export function SignUp() {
             autoComplete="new-password"
           />
 
-          {error && <p className="text-sm font-body text-[var(--amber)]">{error}</p>}
+          {error && <p className="text-sm font-body text-[var(--danger)]">{error}</p>}
 
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Activation…' : 'Activer mon compte'}

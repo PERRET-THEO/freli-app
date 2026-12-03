@@ -30,7 +30,7 @@ export function SettingsSection({
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-display text-xl font-semibold text-[var(--ink)]">{title}</h2>
             {badge ? (
-              <span className="rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--mint)]">
+              <span className="rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--mint-ink)]">
                 {badge}
               </span>
             ) : null}

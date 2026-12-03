@@ -97,8 +97,8 @@ function SignatureProofBlock({ proof }: { proof: SignatureProof }) {
 
 const BADGE_CLASSES: Record<ReviewStatus, string> = {
   pending: 'bg-[var(--status-info-soft)] text-[var(--status-info)]',
-  approved: 'bg-[var(--status-done-soft)] text-[var(--status-done)]',
-  rejected: 'bg-[var(--status-action-soft)] text-[var(--status-action)]',
+  approved: 'bg-[var(--status-done-soft)] text-[var(--status-done-fg)]',
+  rejected: 'bg-[var(--status-action-soft)] text-[var(--status-action-fg)]',
 }
 
 function DocumentOpenLink({ path, label }: { path: string; label: string }) {
@@ -269,12 +269,12 @@ function CredentialsValue({
           type="button"
           disabled={busy}
           onClick={handleClear}
-          className="rounded-[var(--radius-xs)] border border-[var(--border)] px-2.5 py-1 text-xs font-body text-[#EF4444] transition hover:bg-[#FEF2F2] disabled:opacity-50"
+          className="rounded-[var(--radius-xs)] border border-[var(--border)] px-2.5 py-1 text-xs font-body text-[var(--danger)] transition hover:bg-[var(--danger-soft)] disabled:opacity-50"
         >
           Effacer maintenant
         </button>
       </div>
-      {errorMsg ? <p className="text-xs font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {errorMsg ? <p className="text-xs font-body text-[var(--danger)]">{errorMsg}</p> : null}
     </div>
   )
 }
@@ -355,7 +355,7 @@ function ConvertToSecretButton({
       >
         {busy ? 'Conversion…' : 'Convertir en secret'}
       </button>
-      {errorMsg ? <p className="mt-1 text-xs font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {errorMsg ? <p className="mt-1 text-xs font-body text-[var(--danger)]">{errorMsg}</p> : null}
     </div>
   )
 }
@@ -517,7 +517,7 @@ function ReviewRow({
               {badgeLabel}
             </span>
           ) : null}
-          <span className={item.completed ? 'text-[var(--mint)]' : 'text-[var(--ink-muted)]'}>
+          <span className={item.completed ? 'text-[var(--mint-ink)]' : 'text-[var(--ink-muted)]'}>
             {item.completed ? '✓' : '○'}
           </span>
         </div>
@@ -530,8 +530,8 @@ function ReviewRow({
       ) : null}
 
       {rejected && item.review_note ? (
-        <div className="mt-2 rounded-[var(--radius-xs)] bg-[#FEF2F2] p-2">
-          <p className="text-xs font-body font-medium text-[#EF4444]">Correction demandée</p>
+        <div className="mt-2 rounded-[var(--radius-xs)] bg-[var(--danger-soft)] p-2">
+          <p className="text-xs font-body font-medium text-[var(--danger)]">Correction demandée</p>
           <p className="mt-0.5 text-xs font-body text-[var(--ink-soft)]">{item.review_note}</p>
         </div>
       ) : null}
@@ -568,12 +568,12 @@ function ReviewRow({
                 type="button"
                 onClick={handleReject}
                 disabled={busy || !note.trim()}
-                className="rounded-[var(--radius-xs)] border border-[#EF4444] px-3 py-1.5 text-xs font-body font-medium text-[#EF4444] transition hover:bg-[#FEF2F2] disabled:opacity-50"
+                className="rounded-[var(--radius-xs)] border border-[var(--danger)] px-3 py-1.5 text-xs font-body font-medium text-[var(--danger)] transition hover:bg-[var(--danger-soft)] disabled:opacity-50"
               >
                 {busyReject ? 'Envoi…' : 'Confirmer la correction'}
               </button>
               {aiRemindersEnabled ? (
-                <span className="self-center text-[10px] font-body text-[var(--ink-muted)]">
+                <span className="self-center text-xs font-body text-[var(--ink-muted)]">
                   1 crédit IA si brouillon généré
                 </span>
               ) : null}
@@ -604,7 +604,7 @@ function ReviewRow({
               type="button"
               onClick={() => setShowRejectForm(true)}
               disabled={busy}
-              className="rounded-[var(--radius-xs)] border border-[var(--border)] px-3 py-1.5 text-xs font-body text-[var(--ink-soft)] transition hover:border-[#EF4444] hover:text-[#EF4444] disabled:opacity-50"
+              className="rounded-[var(--radius-xs)] border border-[var(--border)] px-3 py-1.5 text-xs font-body text-[var(--ink-soft)] transition hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
             >
               Demander une correction
             </button>
@@ -624,10 +624,10 @@ function ReviewRow({
         </p>
       ) : null}
       {feedback ? (
-        <p className="mt-2 text-xs font-body text-[var(--mint)]">{feedback}</p>
+        <p className="mt-2 text-xs font-body text-[var(--mint-ink)]">{feedback}</p>
       ) : null}
       {errorMsg ? (
-        <p className="mt-2 text-xs font-body text-[var(--amber)]">{errorMsg}</p>
+        <p className="mt-2 text-xs font-body text-[var(--danger)]">{errorMsg}</p>
       ) : null}
     </li>
   )

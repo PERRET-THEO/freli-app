@@ -26,7 +26,7 @@ export function GoogleDriveSection({
             <div className="flex items-center gap-2">
               <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Google Drive</h2>
               {connected && (
-                <span className="rounded-full px-2.5 py-0.5 text-xs font-body font-medium bg-[var(--mint-soft)] text-[var(--mint)]">
+                <span className="rounded-full px-2.5 py-0.5 text-xs font-body font-medium bg-[var(--mint-soft)] text-[var(--mint-ink)]">
                   Connecté
                 </span>
               )}
@@ -57,7 +57,7 @@ export function GoogleDriveSection({
           </p>
         )}
         {googleError ? (
-          <p className="text-sm font-body text-[var(--amber)]">{googleError}</p>
+          <p className="text-sm font-body text-[var(--danger)]">{googleError}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
           {!connected ? (
@@ -74,7 +74,7 @@ export function GoogleDriveSection({
               type="button"
               disabled={isSaving}
               onClick={onDisconnect}
-              className="rounded-[var(--radius-sm)] border border-[#EF4444] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[#EF4444] transition hover:bg-[#FEF2F2] disabled:opacity-50"
+              className="rounded-[var(--radius-sm)] border border-[var(--danger)] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[var(--danger)] transition hover:bg-[var(--danger-soft)] disabled:opacity-50"
             >
               Déconnecter Google Drive
             </button>

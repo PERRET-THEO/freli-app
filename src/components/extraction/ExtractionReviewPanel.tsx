@@ -28,9 +28,9 @@ type ExtractionReviewPanelProps = {
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   processing: { label: 'Analyse en cours', className: 'bg-[var(--surface-warm)] text-[var(--ink-soft)]' },
   pending_review: { label: 'À valider', className: 'bg-[var(--accent-soft)] text-[var(--accent)]' },
-  validated: { label: 'Validées', className: 'bg-[var(--mint-soft)] text-[var(--mint)]' },
+  validated: { label: 'Validées', className: 'bg-[var(--mint-soft)] text-[var(--mint-ink)]' },
   rejected: { label: 'Rejetées', className: 'bg-[var(--surface-warm)] text-[var(--ink-muted)]' },
-  failed: { label: 'Échec', className: 'bg-[#FEF2F2] text-[#EF4444]' },
+  failed: { label: 'Échec', className: 'bg-[var(--danger-soft)] text-[var(--danger)]' },
 }
 
 function failedCardTitle(_extraction: ExtractionRecord, failedMessage: string | null): string {
@@ -160,7 +160,7 @@ function ExtractionCard({
 
       {extraction.status === 'failed' && failedMessage ? (
         <div className="mt-2 space-y-2">
-          <p className="text-xs font-body text-[#EF4444]">
+          <p className="text-xs font-body text-[var(--danger)]">
             {isExtractionFileMissingMessage(failedMessage)
               ? EXTRACTION_FILE_MISSING_MESSAGE
               : failedMessage}
@@ -226,8 +226,8 @@ function ExtractionCard({
         </dl>
       ) : null}
 
-      {feedback ? <p className="mt-2 text-xs font-body text-[var(--mint)]">{feedback}</p> : null}
-      {errorMsg ? <p className="mt-2 text-xs font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {feedback ? <p className="mt-2 text-xs font-body text-[var(--mint-ink)]">{feedback}</p> : null}
+      {errorMsg ? <p className="mt-2 text-xs font-body text-[var(--danger)]">{errorMsg}</p> : null}
     </div>
   )
 }

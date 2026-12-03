@@ -175,8 +175,8 @@ export function WebhooksSection({
                           <p
                             className={`mt-2 font-body text-xs ${
                               delivery.status === 'success'
-                                ? 'text-[var(--mint)]'
-                                : 'text-[var(--amber)]'
+                                ? 'text-[var(--mint-ink)]'
+                                : 'text-[var(--amber-ink)]'
                             }`}
                           >
                             Dernière livraison :{' '}
@@ -197,7 +197,7 @@ export function WebhooksSection({
                           onClick={() => onToggleWebhook(row)}
                           className={`rounded-full px-2.5 py-0.5 text-xs font-body font-medium ${
                             cfg.enabled
-                              ? 'bg-[var(--mint-soft)] text-[var(--mint)]'
+                              ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
                               : 'bg-[var(--surface-warm)] text-[var(--ink-muted)]'
                           }`}
                         >
@@ -228,7 +228,7 @@ export function WebhooksSection({
                         <button
                           type="button"
                           onClick={() => onDeleteWebhook(row)}
-                          className="rounded-[var(--radius-sm)] border border-[#EF4444] px-3 py-1.5 text-xs font-body text-[#EF4444] hover:bg-[#FEF2F2]"
+                          className="rounded-[var(--radius-sm)] border border-[var(--danger)] px-3 py-1.5 text-xs font-body text-[var(--danger)] hover:bg-[var(--danger-soft)]"
                         >
                           Supprimer
                         </button>
@@ -292,7 +292,7 @@ export function WebhooksSection({
           ))}
         </fieldset>
         {webhookError ? (
-          <p className="text-sm font-body text-[var(--amber)]">{webhookError}</p>
+          <p className="text-sm font-body text-[var(--danger)]">{webhookError}</p>
         ) : null}
         <button
           type="button"

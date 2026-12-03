@@ -33,12 +33,12 @@ export function ConfirmDialog({
   }, [busy, onCancel])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(13,15,20,0.45)] backdrop-blur-[2px] p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-5 shadow-lg"
+        className="modal-panel w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-5"
       >
         <h2 id={titleId} className="font-display text-lg font-bold text-[var(--ink)]">
           {title}

@@ -94,7 +94,7 @@ export function ProjectCard({
     <div className="relative min-w-0">
       {/* Hors de l'article (overflow-hidden) pour ne pas être tronqué par -top-2. */}
       {isNew && (
-        <span className="pointer-events-none absolute -top-2 left-4 z-[2] inline-flex items-center gap-1 rounded-full bg-[var(--mint)] px-2 py-[2px] font-display text-[10px] font-extrabold uppercase tracking-wide text-[var(--ink)] shadow-sm">
+        <span className="pointer-events-none absolute -top-2 left-4 z-[2] inline-flex items-center gap-1 rounded-full bg-[var(--mint)] px-2 py-[2px] font-display text-xs font-extrabold uppercase tracking-wide text-[var(--ink)] shadow-sm">
           Nouveau
         </span>
       )}
@@ -141,7 +141,7 @@ export function ProjectCard({
                   {displayTitle}
                 </h2>
                 {subtitleName ? (
-                  <p className="mt-0.5 line-clamp-1 break-normal text-[11px] font-body text-[var(--ink-muted)]">
+                  <p className="mt-0.5 line-clamp-1 break-normal text-xs font-body text-[var(--ink-muted)]">
                     {subtitleName}
                   </p>
                 ) : null}
@@ -191,7 +191,7 @@ export function ProjectCard({
         project.blockingSince &&
         project.status !== 'completed' ? (
           <p
-            className={`pointer-events-none relative z-[1] mt-3 text-[11px] font-body ${
+            className={`pointer-events-none relative z-[1] mt-3 text-xs font-body ${
               isBottleneckStale({
                 label: project.blockingStepLabel,
                 owner: project.blockingOwner,
@@ -213,7 +213,7 @@ export function ProjectCard({
         ) : null}
 
         <div className="pointer-events-none relative z-[1] mt-4">
-          <div className="mb-2 flex items-center justify-between text-[11px] font-body text-[var(--ink-muted)]">
+          <div className="mb-2 flex items-center justify-between text-xs font-body text-[var(--ink-muted)]">
             <span className="font-display font-bold text-[var(--ink)]">
               {project.completedCount}/{project.totalCount} étapes
             </span>
@@ -245,12 +245,12 @@ export function ProjectCard({
           {(secondary.type === 'relancer' ||
             secondary.type === 'extraction' ||
             secondary.type === 'empty_checklist') && (
-            <span className="inline-flex items-center rounded-full bg-[var(--status-action-soft)] px-2 py-[3px] font-display text-[10px] font-bold uppercase tracking-wide text-[var(--status-action)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--status-action-soft)] px-2 py-[3px] font-display text-xs font-bold uppercase tracking-wide text-[var(--status-action-fg)]">
               {secondary.label}
             </span>
           )}
           {paymentLifecycle === 'paid' && (
-            <span className="inline-flex items-center rounded-full bg-[var(--status-done-soft)] px-2 py-[3px] font-display text-[10px] font-bold uppercase tracking-wide text-[var(--status-done)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--status-done-soft)] px-2 py-[3px] font-display text-xs font-bold uppercase tracking-wide text-[var(--status-done-fg)]">
               Payé
             </span>
           )}
@@ -259,21 +259,21 @@ export function ProjectCard({
             paymentLifecycle === 'link_sent' ||
             paymentLifecycle === 'not_available') &&
             project.status === 'completed' && (
-            <span className="inline-flex items-center rounded-full bg-[var(--status-waiting-soft)] px-2 py-[3px] font-display text-[10px] font-bold uppercase tracking-wide text-[var(--status-waiting)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--status-waiting-soft)] px-2 py-[3px] font-display text-xs font-bold uppercase tracking-wide text-[var(--status-waiting-fg)]">
               Paiement en attente
             </span>
           )}
           {paymentLifecycle === 'failed' && (
-            <span className="inline-flex items-center rounded-full bg-[var(--status-waiting-soft)] px-2 py-[3px] font-display text-[10px] font-bold uppercase tracking-wide text-[var(--status-waiting)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--status-waiting-soft)] px-2 py-[3px] font-display text-xs font-bold uppercase tracking-wide text-[var(--status-waiting-fg)]">
               Échec paiement
             </span>
           )}
           {paymentLifecycle === 'refunded' && (
-            <span className="inline-flex items-center rounded-full bg-[var(--surface-warm)] px-2 py-[3px] font-display text-[10px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
+            <span className="inline-flex items-center rounded-full bg-[var(--surface-warm)] px-2 py-[3px] font-display text-xs font-bold uppercase tracking-wide text-[var(--ink-muted)]">
               Remboursé
             </span>
           )}
-          <span className="ml-auto truncate text-[11px] font-body text-[var(--ink-muted)]">
+          <span className="ml-auto truncate text-xs font-body text-[var(--ink-muted)]">
             {activityLabel}
           </span>
         </div>
@@ -317,7 +317,7 @@ export function ProjectCard({
           <button
             type="button"
             role="menuitem"
-            className="w-full px-4 py-2 text-left text-sm font-body text-[#EF4444] hover:bg-[#FEF2F2]"
+            className="w-full px-4 py-2 text-left text-sm font-body text-[var(--danger)] hover:bg-[var(--danger-soft)]"
             onClick={onDelete}
           >
             Supprimer le projet

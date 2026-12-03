@@ -1070,7 +1070,7 @@ export function ClientPortal() {
                         {labelForChecklistItemStatus(status, 'client')}
                       </span>
                     ) : wasSaved ? (
-                      <span className="flex items-center gap-1 rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 font-body text-xs font-medium text-[var(--mint)] animate-pulse">✓ Enregistré</span>
+                      <span className="flex items-center gap-1 rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 font-body text-xs font-medium text-[var(--mint-ink)] animate-pulse">✓ Enregistré</span>
                     ) : null}
                   </div>
                 </button>
@@ -1132,7 +1132,7 @@ export function ClientPortal() {
                         )}
 
                         {fieldErrors[item.id] ? (
-                          <p className="font-body text-xs text-[var(--amber)]">{fieldErrors[item.id]}</p>
+                          <p className="font-body text-xs text-[var(--danger)]">{fieldErrors[item.id]}</p>
                         ) : null}
 
                         <div className="flex items-center justify-between gap-3">
@@ -1214,7 +1214,7 @@ export function ClientPortal() {
                           />
                         </div>
                         {fieldErrors[item.id] ? (
-                          <p className="font-body text-xs text-[var(--amber)]">{fieldErrors[item.id]}</p>
+                          <p className="font-body text-xs text-[var(--danger)]">{fieldErrors[item.id]}</p>
                         ) : null}
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           {replacingCredentialsId === item.id ? (
@@ -1292,7 +1292,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'file' && item.completed && (
                       <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--surface)] p-3">
-                        <span className="text-lg text-[var(--mint)]">✓</span>
+                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
                         <span className="font-body text-sm text-[var(--ink-soft)]">Fichier reçu : {item.value?.split('/').pop()}</span>
                       </div>
                     )}
@@ -1315,7 +1315,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'signature' && item.completed && (
                       <div className="flex items-start gap-3 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] p-4">
-                        <span className="text-lg text-[var(--mint)]">✓</span>
+                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
                         <div>
                           <p className="font-body text-sm font-medium text-[var(--ink)]">Contrat signé</p>
                           {item.value?.startsWith('http') && (
@@ -1339,7 +1339,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'schedule' && item.completed && (
                       <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] p-3">
-                        <span className="text-lg text-[var(--mint)]">✓</span>
+                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
                         <span className="font-body text-sm text-[var(--ink-soft)]">
                           Rendez-vous réservé
                         </span>
@@ -1382,7 +1382,7 @@ export function ClientPortal() {
                               </Button>
                             )}
                             {paymentStepError ? (
-                              <p className="font-body text-xs text-[var(--amber)]">
+                              <p className="font-body text-xs text-[var(--amber-ink)]">
                                 {paymentStepError}
                               </p>
                             ) : null}
@@ -1392,7 +1392,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'payment' && item.completed && (
                       <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] p-3">
-                        <span className="text-lg text-[var(--mint)]">✓</span>
+                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
                         <span className="font-body text-sm text-[var(--ink-soft)]">
                           Paiement confirmé — {formatEuro(project.price)}
                         </span>

@@ -20,7 +20,7 @@ type FieldItemConfigProps = {
 }
 
 const hintCls = 'mt-1 text-xs font-body text-[var(--ink-muted)]'
-const warnCls = 'mt-1 text-xs font-body text-[var(--amber)]'
+const warnCls = 'mt-1 text-xs font-body text-[var(--amber-ink)]'
 
 /** Configuration des étapes non contractuelles qui en demandent une. */
 export function FieldItemConfig({ item, priceEur, onChange }: FieldItemConfigProps) {

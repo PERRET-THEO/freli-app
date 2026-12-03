@@ -44,18 +44,21 @@
     <script>
       (function () {
         try {
-          var collapsed = document.cookie.match(/(?:^|; )freli_sidebar_collapsed=([^;]*)/);
+          var mode = document.cookie.match(/(?:^|; )freli_sidebar_mode=([^;]*)/);
           var theme = document.cookie.match(/(?:^|; )freli_nav_theme=([^;]*)/);
+          var saved = mode && decodeURIComponent(mode[1]);
+          // Écran tactile sans survol (tablette) : barre épinglée par défaut pour garder les libellés.
+          var canHover = !window.matchMedia || window.matchMedia('(hover: hover)').matches;
           document.documentElement.setAttribute(
             'data-sidebar',
-            collapsed && decodeURIComponent(collapsed[1]) === '1' ? 'collapsed' : 'expanded'
+            saved === 'pinned' || saved === 'auto' ? saved : canHover ? 'auto' : 'pinned'
           );
           document.documentElement.setAttribute(
             'data-nav-theme',
             theme && decodeURIComponent(theme[1]) === 'light' ? 'light' : 'dark'
           );
         } catch (e) {
-          document.documentElement.setAttribute('data-sidebar', 'expanded');
+          document.documentElement.setAttribute('data-sidebar', 'auto');
           document.documentElement.setAttribute('data-nav-theme', 'dark');
         }
       })();

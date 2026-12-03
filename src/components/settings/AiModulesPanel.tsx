@@ -143,7 +143,7 @@ export function AiModulesPanel({
       {feedback ? (
         <p
           className={`text-sm font-body ${
-            feedback.type === 'success' ? 'text-[var(--mint)]' : 'text-[var(--amber)]'
+            feedback.type === 'success' ? 'text-[var(--mint-ink)]' : 'text-[var(--danger)]'
           }`}
         >
           {feedback.text}

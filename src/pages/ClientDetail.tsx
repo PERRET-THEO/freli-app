@@ -358,7 +358,7 @@ export function ClientDetail() {
   if (!client || !id) {
     return (
       <DashboardLayout title="Client" maxWidth="5xl">
-        <p className="text-sm font-body text-[var(--amber)]">Client introuvable.</p>
+        <p className="text-sm font-body text-[var(--amber-ink)]">Client introuvable.</p>
         <Link
           to="/dashboard/clients"
           className="mt-4 inline-block text-sm font-body text-[var(--accent)] hover:underline"
@@ -377,8 +377,12 @@ export function ClientDetail() {
         portalToken={portalToken}
         onCopyPortalLink={() => {
           if (!portalToken) return
-          void navigator.clipboard.writeText(`${window.location.origin}/p/${portalToken}`)
-          showToast('Lien portail copié')
+          navigator.clipboard
+            .writeText(`${window.location.origin}/p/${portalToken}`)
+            .then(
+              () => showToast('Lien portail copié'),
+              () => showToast('Impossible de copier le lien'),
+            )
         }}
         onDelete={() => {
           void handleDelete()

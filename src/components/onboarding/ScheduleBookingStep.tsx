@@ -54,7 +54,7 @@ export function ScheduleBookingStep({
 
   if (!bookingUrl) {
     return (
-      <p className="font-body text-sm text-[var(--amber)]">
+      <p className="font-body text-sm text-[var(--amber-ink)]">
         Lien de réservation manquant — contactez {agencyName}.
       </p>
     )

@@ -76,6 +76,7 @@ import {
 } from '../lib/contractProjectContext'
 import { useAgencySession } from '../contexts/AgencyContext'
 import { ProjectSalesDocumentsSection } from '../components/sales/ProjectSalesDocumentsSection'
+import { deleteProject } from '../lib/deleteProject'
 import { supabase } from '../lib/supabase'
 
 type ClientJoin = {
@@ -200,6 +201,7 @@ export function ProjectDetail() {
   const [driveError, setDriveError] = useState<string | null>(null)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [aiContractsEnabled, setAiContractsEnabled] = useState(false)
   const [aiRemindersEnabled, setAiRemindersEnabled] = useState(false)
   const [reminderMaxPerProject, setReminderMaxPerProject] = useState(3)
@@ -714,9 +716,19 @@ export function ProjectDetail() {
   const handleDelete = async () => {
     if (!id) return
     setDeleteLoading(true)
-    await supabase.from('checklist_items').delete().eq('project_id', id)
-    await supabase.from('projects').delete().eq('id', id)
+    setDeleteError(null)
+    const result = await deleteProject(supabase, id)
+    if (!result.ok) {
+      setDeleteLoading(false)
+      setDeleteError(result.message)
+      return
+    }
     navigate('/dashboard', { replace: true })
+  }
+
+  const closeDeleteModal = () => {
+    setShowDeleteModal(false)
+    setDeleteError(null)
   }
 
   const inviteGate = useMemo(() => {
@@ -801,7 +813,7 @@ export function ProjectDetail() {
   if (error && !project) {
     return (
       <DashboardLayout title="Projet" maxWidth="7xl">
-        <p className="text-sm font-body text-[var(--amber)]">{error}</p>
+        <p className="text-sm font-body text-[var(--danger)]">{error}</p>
       </DashboardLayout>
     )
   }
@@ -912,7 +924,7 @@ export function ProjectDetail() {
                     </button>
                   </div>
                   {inviteFeedback ? (
-                    <p className="mt-1 text-[var(--amber)]">{inviteFeedback}</p>
+                    <p className="mt-1 text-[var(--amber-ink)]">{inviteFeedback}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -931,7 +943,7 @@ export function ProjectDetail() {
                 <p
                   className={`mt-3 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-body ${
                     isBottleneckStale(bottleneck)
-                      ? 'bg-[var(--amber-soft)] font-semibold text-[var(--amber)]'
+                      ? 'bg-[var(--amber-soft)] font-semibold text-[var(--amber-ink)]'
                       : 'bg-[var(--accent-soft)] text-[var(--accent)]'
                   }`}
                 >
@@ -947,7 +959,7 @@ export function ProjectDetail() {
                 <p
                   className={`mt-3 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-body ${
                     isBottleneckStale(bottleneck)
-                      ? 'bg-[var(--amber-soft)] font-semibold text-[var(--amber)]'
+                      ? 'bg-[var(--amber-soft)] font-semibold text-[var(--amber-ink)]'
                       : bottleneck.owner === 'agency'
                         ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
                         : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
@@ -1036,10 +1048,10 @@ export function ProjectDetail() {
                 </p>
               ) : null}
               {reminderFeedback ? (
-                <p className="mt-2 text-sm font-body text-[var(--mint)]">{reminderFeedback}</p>
+                <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{reminderFeedback}</p>
               ) : null}
               {error ? (
-                <p className="mt-2 text-sm font-body text-[var(--amber)]">{error}</p>
+                <p className="mt-2 text-sm font-body text-[var(--danger)]">{error}</p>
               ) : null}
 
               {reminderLogs.length > 0 ? (
@@ -1065,9 +1077,9 @@ export function ProjectDetail() {
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-body ${
                         paymentLifecycle === 'paid'
-                          ? 'bg-[var(--mint-soft)] text-[var(--mint)]'
+                          ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
                           : paymentLifecycle === 'failed'
-                            ? 'bg-[var(--amber-soft)] text-[var(--amber)]'
+                            ? 'bg-[var(--amber-soft)] text-[var(--amber-ink)]'
                             : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
                       }`}
                     >
@@ -1124,7 +1136,7 @@ export function ProjectDetail() {
                         <p
                           id="project-price-draft-error"
                           role="alert"
-                          className="text-xs font-body text-[var(--amber)]"
+                          className="text-xs font-body text-[var(--amber-ink)]"
                         >
                           {priceFieldError}
                         </p>
@@ -1226,7 +1238,7 @@ export function ProjectDetail() {
                   ) : null}
 
                   {paymentLifecycle === 'failed' ? (
-                    <p className="mt-2 text-xs font-body text-[var(--amber)]">
+                    <p className="mt-2 text-xs font-body text-[var(--amber-ink)]">
                       Le dernier paiement a échoué. Vous pouvez renvoyer un lien dès que le paiement
                       est débloqué.
                     </p>
@@ -1239,10 +1251,10 @@ export function ProjectDetail() {
                   ) : null}
 
                   {paymentFeedback ? (
-                    <p className="mt-2 text-sm font-body text-[var(--mint)]">{paymentFeedback}</p>
+                    <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{paymentFeedback}</p>
                   ) : null}
                   {paymentError ? (
-                    <p className="mt-2 text-sm font-body text-[var(--amber)]">{paymentError}</p>
+                    <p className="mt-2 text-sm font-body text-[var(--danger)]">{paymentError}</p>
                   ) : null}
                 </div>
               ) : null}
@@ -1298,10 +1310,10 @@ export function ProjectDetail() {
                   </p>
                 )}
                 {driveFeedback ? (
-                  <p className="mt-2 text-sm font-body text-[var(--mint)]">{driveFeedback}</p>
+                  <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{driveFeedback}</p>
                 ) : null}
                 {driveError ? (
-                  <p className="mt-2 text-sm font-body text-[var(--amber)]">{driveError}</p>
+                  <p className="mt-2 text-sm font-body text-[var(--danger)]">{driveError}</p>
                 ) : null}
               </div>
             </>
@@ -1358,7 +1370,7 @@ export function ProjectDetail() {
           <button
             type="button"
             onClick={() => setShowDeleteModal(true)}
-            className="rounded-[var(--radius-sm)] border border-[#EF4444] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[#EF4444] transition hover:bg-[#FEF2F2]"
+            className="rounded-[var(--radius-sm)] border border-[var(--danger)] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[var(--danger)] transition hover:bg-[var(--danger-soft)]"
           >
             🗑 Supprimer ce projet
           </button>
@@ -1366,21 +1378,29 @@ export function ProjectDetail() {
       )}
 
       {showDeleteModal && project && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/50 px-4">
-          <Card className="w-full max-w-md">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
+          <Card className="modal-panel w-full max-w-md">
             <h2 className="font-display text-xl font-bold text-[var(--ink)]">Supprimer ce projet ?</h2>
             <p className="mt-3 text-sm font-body text-[var(--ink-muted)]">
               Le projet de <strong>{project.client_name}</strong> sera définitivement supprimé ainsi que tous ses documents et étapes.
             </p>
+            {deleteError ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-[var(--radius-sm)] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-body text-[var(--danger)]"
+              >
+                {deleteError}
+              </p>
+            ) : null}
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Button variant="secondary" onClick={() => setShowDeleteModal(false)} disabled={deleteLoading}>
+              <Button variant="secondary" onClick={closeDeleteModal} disabled={deleteLoading}>
                 Annuler
               </Button>
               <button
                 type="button"
                 disabled={deleteLoading}
                 onClick={handleDelete}
-                className="rounded-[var(--radius-sm)] bg-[#EF4444] px-5 py-2.5 text-sm font-body font-medium text-white transition hover:bg-[#DC2626] disabled:opacity-50"
+                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-5 py-2.5 text-sm font-body font-medium text-white transition hover:bg-[var(--danger-hover)] disabled:opacity-50"
               >
                 {deleteLoading ? 'Suppression...' : 'Supprimer'}
               </button>

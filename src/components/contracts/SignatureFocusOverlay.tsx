@@ -13,12 +13,12 @@ export function SignatureFocusOverlay({
 }: SignatureFocusOverlayProps) {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--ink)]/50 p-0 sm:items-center sm:p-4"
+      className="modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="signature-focus-title"
     >
-      <div className="flex max-h-[min(95dvh,100%)] w-full max-w-3xl flex-col overflow-hidden rounded-t-[var(--radius-lg)] bg-[var(--white)] sm:max-h-[90dvh] sm:rounded-[var(--radius-lg)]">
+      <div className="modal-panel flex max-h-[min(95dvh,100%)] w-full max-w-3xl flex-col overflow-hidden rounded-t-[var(--radius-lg)] bg-[var(--white)] sm:max-h-[90dvh] sm:rounded-[var(--radius-lg)]">
         <div className="flex shrink-0 items-center justify-between border-b border-[var(--border)] px-4 pb-3 pt-[max(0.75rem,var(--safe-top))] sm:py-3 sm:pt-3">
           <h2 id="signature-focus-title" className="font-display text-base font-semibold text-[var(--ink)]">
             {title}

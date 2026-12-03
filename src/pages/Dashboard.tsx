@@ -21,6 +21,7 @@ import {
   sortProjects,
   type AttentionView,
 } from '../lib/projectAttention'
+import { deleteProject } from '../lib/deleteProject'
 import { supabase } from '../lib/supabase'
 import { Button, Card, Input } from '../components/ui'
 
@@ -44,6 +45,7 @@ export function Dashboard() {
   const [menuOpenId, setMenuOpenId] = useState<string | null>(null)
   const [deletingProject, setDeletingProject] = useState<ProjectCardData | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const { canInstall, isStandalone, promptInstall, dismissBanner } = usePWAInstall()
 
@@ -59,21 +61,34 @@ export function Dashboard() {
     setTimeout(() => setToast(null), 2000)
   }, [])
 
-  const handleCopyLink = (token: string) => {
-    navigator.clipboard.writeText(`${window.location.origin}/p/${token}`)
-    showToast('Lien copié !')
+  const handleCopyLink = async (token: string) => {
     setMenuOpenId(null)
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/p/${token}`)
+      showToast('Lien copié !')
+    } catch {
+      showToast('Impossible de copier le lien')
+    }
   }
 
   const handleDeleteProject = async () => {
     if (!deletingProject) return
     setDeleteLoading(true)
-    await supabase.from('checklist_items').delete().eq('project_id', deletingProject.id)
-    await supabase.from('projects').delete().eq('id', deletingProject.id)
-    removeProject(deletingProject.id)
+    setDeleteError(null)
+    const result = await deleteProject(supabase, deletingProject.id)
     setDeleteLoading(false)
+    if (!result.ok) {
+      setDeleteError(result.message)
+      return
+    }
+    removeProject(deletingProject.id)
     setDeletingProject(null)
     showToast('Projet supprimé')
+  }
+
+  const closeDeleteModal = () => {
+    setDeletingProject(null)
+    setDeleteError(null)
   }
 
   const [now] = useState(() => Date.now())
@@ -168,7 +183,7 @@ export function Dashboard() {
         </div>
       ) : null}
       {isStandalone ? (
-        <div className="mb-4 inline-flex items-center rounded-full bg-[var(--mint-soft)] px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wide text-[var(--mint)]">
+        <div className="mb-4 inline-flex items-center rounded-full bg-[var(--mint-soft)] px-3 py-1.5 text-xs font-display font-bold uppercase tracking-wide text-[var(--mint-ink)]">
           Installée
         </div>
       ) : null}
@@ -329,17 +344,25 @@ export function Dashboard() {
       </div>
 
       {deletingProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/50 px-4">
-          <Card className="w-full max-w-md">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
+          <Card className="modal-panel w-full max-w-md">
             <h2 className="font-display text-xl font-bold text-[var(--ink)]">Supprimer ce projet ?</h2>
             <p className="mt-3 text-sm font-body text-[var(--ink-muted)]">
               Le projet de <strong>{deletingProject.clientName}</strong> sera définitivement supprimé
               ainsi que tous ses documents et étapes.
             </p>
+            {deleteError ? (
+              <p
+                role="alert"
+                className="mt-4 rounded-[var(--radius-sm)] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-body text-[var(--danger)]"
+              >
+                {deleteError}
+              </p>
+            ) : null}
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <Button
                 variant="secondary"
-                onClick={() => setDeletingProject(null)}
+                onClick={closeDeleteModal}
                 disabled={deleteLoading}
               >
                 Annuler
@@ -348,7 +371,7 @@ export function Dashboard() {
                 type="button"
                 disabled={deleteLoading}
                 onClick={handleDeleteProject}
-                className="rounded-[var(--radius-sm)] bg-[#EF4444] px-5 py-2.5 text-sm font-body font-medium text-white transition hover:bg-[#DC2626] disabled:opacity-50"
+                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-5 py-2.5 text-sm font-body font-medium text-white transition hover:bg-[var(--danger-hover)] disabled:opacity-50"
               >
                 {deleteLoading ? 'Suppression...' : 'Supprimer'}
               </button>

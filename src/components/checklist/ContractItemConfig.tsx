@@ -98,7 +98,7 @@ export function ContractItemConfig({
             />
             <span className="flex-1 text-xs font-body text-[var(--ink-soft)]">
               Générer avec l&apos;IA
-              <span className="ml-1.5 rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent)]">
+              <span className="ml-1.5 rounded-full bg-[var(--accent-soft)] px-1.5 py-0.5 text-xs font-medium text-[var(--accent)]">
                 IA
               </span>
               {hasOtherAiItem ? (
@@ -126,7 +126,7 @@ export function ContractItemConfig({
               placeholder="Ex. : Prestation de conseil marketing digital, 3 mois, 2000 €/mois, paiement à 30 jours, clause de confidentialité standard."
               className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-3 py-2 text-xs font-body text-[var(--ink)] outline-none transition focus:border-[var(--accent)]"
             />
-            <p className="text-[10px] font-body text-[var(--ink-muted)]">
+            <p className="text-xs font-body text-[var(--ink-muted)]">
               Ce brief et les éléments de la checklist alimentent la génération du contrat.
             </p>
           </>
@@ -157,7 +157,7 @@ export function ContractItemConfig({
       </div>
 
       {source === 'existing' && selectedTemplate ? (
-        <p className="mt-2 text-xs font-body text-[var(--mint)]">
+        <p className="mt-2 text-xs font-body text-[var(--mint-ink)]">
           Modèle sélectionné : {selectedTemplate.name}
         </p>
       ) : null}

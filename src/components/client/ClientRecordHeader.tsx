@@ -87,12 +87,12 @@ export function ClientRecordHeader({
             )}
             <div className="mt-2 flex flex-wrap gap-1.5">
               {client.company_type ? (
-                <span className="rounded-full bg-[var(--status-action-soft)] px-2 py-0.5 text-[10px] font-body font-semibold text-[var(--status-action)]">
+                <span className="rounded-full bg-[var(--status-action-soft)] px-2 py-0.5 text-xs font-body font-semibold text-[var(--status-action-fg)]">
                   {client.company_type}
                 </span>
               ) : null}
               {client.industry ? (
-                <span className="rounded-full bg-[var(--surface-warm)] px-2 py-0.5 text-[10px] font-body text-[var(--ink-muted)]">
+                <span className="rounded-full bg-[var(--surface-warm)] px-2 py-0.5 text-xs font-body text-[var(--ink-muted)]">
                   {client.industry}
                 </span>
               ) : null}
@@ -132,7 +132,7 @@ export function ClientRecordHeader({
               {onDelete ? (
                 <button
                   type="button"
-                  className="block w-full px-3 py-2 text-left text-sm font-body text-[#EF4444] hover:bg-[#FEF2F2]"
+                  className="block w-full px-3 py-2 text-left text-sm font-body text-[var(--danger)] hover:bg-[var(--danger-soft)]"
                   onClick={() => {
                     setMenuOpen(false)
                     onDelete()

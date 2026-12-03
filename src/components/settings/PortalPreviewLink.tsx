@@ -68,7 +68,7 @@ export function PortalPreviewLink({
           <button
             type="button"
             onClick={() => setViewport('mobile')}
-            className={`rounded px-2.5 py-1 text-[11px] font-body font-medium transition ${
+            className={`rounded px-2.5 py-1 text-xs font-body font-medium transition ${
               viewport === 'mobile'
                 ? 'bg-[var(--ink)] text-[var(--white)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
@@ -80,7 +80,7 @@ export function PortalPreviewLink({
           <button
             type="button"
             onClick={() => setViewport('desktop')}
-            className={`rounded px-2.5 py-1 text-[11px] font-body font-medium transition ${
+            className={`rounded px-2.5 py-1 text-xs font-body font-medium transition ${
               viewport === 'desktop'
                 ? 'bg-[var(--ink)] text-[var(--white)]'
                 : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'

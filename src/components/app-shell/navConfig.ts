@@ -6,12 +6,12 @@ import {
   History,
   LayoutDashboard,
   LogOut,
-  PanelLeft,
   PanelLeftClose,
+  Pin,
   Puzzle,
   ReceiptText,
   Search,
-  Settings2,
+  Settings,
   UserRound,
   UsersRound,
 } from 'lucide-react'
@@ -27,11 +27,12 @@ export type NavDestination = {
   icon: LucideIcon
   end?: boolean
   badgeKey?: NavBadgeKey
+  /** Autres chemins où l'entrée reste active (ex. fiche client sous « Clients »). */
+  activePrefixes?: string[]
   /** Primary destinations shown in the main sidebar list */
   placement: 'primary' | 'footer' | 'mobile' | 'mobile-more' | 'action'
 }
 
-export const SIDEBAR_COOKIE = 'freli_sidebar_collapsed'
 export const NAV_THEME_COOKIE = 'freli_nav_theme'
 export const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
@@ -51,6 +52,7 @@ export const PRIMARY_NAV: NavDestination[] = [
     label: 'Clients',
     to: '/dashboard/clients',
     icon: UsersRound,
+    activePrefixes: ['/dashboard/client/'],
     placement: 'primary',
   },
   {
@@ -63,7 +65,7 @@ export const PRIMARY_NAV: NavDestination[] = [
   },
   {
     id: 'contracts',
-    label: 'Contrats',
+    label: 'Modèles',
     to: '/dashboard/templates',
     icon: FilePenLine,
     placement: 'primary',
@@ -82,7 +84,7 @@ export const FOOTER_NAV: NavDestination[] = [
     id: 'settings',
     label: 'Paramètres',
     to: '/dashboard/settings',
-    icon: Settings2,
+    icon: Settings,
     placement: 'footer',
   },
 ]
@@ -116,8 +118,12 @@ export const NAV_ICONS = {
   project: FolderOpen,
   client: UserRound,
   panelCollapse: PanelLeftClose,
-  panelExpand: PanelLeft,
+  pin: Pin,
 } as const
+
+export function matchesActivePrefix(item: NavDestination, pathname: string): boolean {
+  return (item.activePrefixes ?? []).some((prefix) => pathname.startsWith(prefix))
+}
 
 export function allNavigableDestinations(): NavDestination[] {
   return [...PRIMARY_NAV, ...FOOTER_NAV, NEW_PROJECT_NAV]

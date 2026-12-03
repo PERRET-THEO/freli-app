@@ -182,11 +182,11 @@ export function ChecklistBuilder({
       </div>
 
       {saveSuccess ? (
-        <p className="mt-2 text-sm font-body text-[var(--mint)]">{saveSuccess}</p>
+        <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{saveSuccess}</p>
       ) : null}
 
       {items.some((item) => item.type === 'signature' && !item.contractSource) ? (
-        <p className="mt-2 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-3 py-2 text-xs font-body text-[var(--amber)]">
+        <p className="mt-2 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-3 py-2 text-xs font-body text-[var(--amber-ink)]">
           Configurez le contrat pour chaque étape « Contrat à signer » ci-dessous.
         </p>
       ) : null}
@@ -211,8 +211,8 @@ export function ChecklistBuilder({
       </div>
 
       {showSaveModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/45 px-4">
-          <div className="w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--white)] p-4 shadow-[0_2px_16px_rgba(13,15,20,0.12)] sm:p-7">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div className="modal-panel w-full max-w-md rounded-[var(--radius-lg)] bg-[var(--white)] p-4 sm:p-7">
             <h2 className="font-display text-2xl font-bold text-[var(--ink)]">Enregistrer le modèle</h2>
             <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
               Réutilisez cette checklist ({items.length} item{items.length > 1 ? 's' : ''}) pour vos prochains projets.
@@ -230,7 +230,7 @@ export function ChecklistBuilder({
                 rows={2}
                 className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 text-sm font-body text-[var(--ink)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none"
               />
-              {saveError ? <p className="text-sm font-body text-[var(--amber)]">{saveError}</p> : null}
+              {saveError ? <p className="text-sm font-body text-[var(--danger)]">{saveError}</p> : null}
             </div>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
               <Button onClick={handleSaveTemplate} disabled={saving}>

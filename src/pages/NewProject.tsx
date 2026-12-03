@@ -1070,8 +1070,8 @@ export function NewProject() {
       </Card>
 
       {generatedToken ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/45 px-4">
-          <Card className="w-full max-w-xl text-center">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
+          <Card className="modal-panel w-full max-w-xl text-center">
             <h2 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)]">
               Lien généré
             </h2>
@@ -1123,8 +1123,8 @@ export function NewProject() {
       ) : null}
 
       {loading && !generatedToken ? (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[var(--ink)]/35 px-4">
-          <Card className="w-full max-w-sm text-center">
+        <div className="modal-backdrop fixed inset-0 z-40 flex items-center justify-center px-4">
+          <Card className="modal-panel w-full max-w-sm text-center">
             <div
               className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[var(--accent)] border-t-transparent"
               aria-hidden

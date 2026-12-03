@@ -490,7 +490,7 @@ export function Clients() {
         <>
           <button
             type="button"
-            className="fixed inset-0 z-30 bg-[var(--ink)]/20 motion-reduce:transition-none"
+            className="modal-backdrop-soft fixed inset-0 z-30"
             aria-label="Fermer l’aperçu"
             onClick={() => setPreview(null)}
           />

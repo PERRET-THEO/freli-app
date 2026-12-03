@@ -122,7 +122,7 @@ export function SignIn() {
           />
         </div>
 
-        {error && <p className="text-sm font-body text-[var(--amber)]">{error}</p>}
+        {error && <p className="text-sm font-body text-[var(--danger)]">{error}</p>}
 
         <Button type="submit" className="w-full" disabled={loading}>
           {loading ? 'Chargement...' : 'Se connecter'}

@@ -47,7 +47,7 @@ export function ContractReviewRail({
         <div className="flex items-center justify-between gap-2">
           <p className="min-w-0 truncate text-xs font-body text-[var(--ink-muted)]">
             {reviewCount > 0 ? (
-              <span className="text-[var(--amber)]">
+              <span className="text-[var(--amber-ink)]">
                 {reviewCount} clause{reviewCount > 1 ? 's' : ''} à valider
               </span>
             ) : (
@@ -93,7 +93,7 @@ export function ContractReviewRail({
         </div>
 
         {showReviewGateHint ? (
-          <p className="mt-1 text-[10px] font-body text-[var(--ink-muted)]" role="status">
+          <p className="mt-1 text-xs font-body text-[var(--ink-muted)]" role="status">
             Complétez la checklist pour finaliser.
           </p>
         ) : null}
@@ -118,7 +118,7 @@ export function ContractReviewRail({
                   setMoreOpen(false)
                   onDelete()
                 }}
-                className="min-h-11 rounded-[var(--radius-sm)] px-3 text-left text-sm font-body text-[#EF4444] transition hover:bg-[#FEF2F2]"
+                className="min-h-11 rounded-[var(--radius-sm)] px-3 text-left text-sm font-body text-[var(--danger)] transition hover:bg-[var(--danger-soft)]"
               >
                 Supprimer le brouillon
               </button>
@@ -136,7 +136,7 @@ export function ContractReviewRail({
     >
       <p className="text-sm font-display font-semibold text-[var(--ink)]">Revue</p>
       {reviewCount > 0 ? (
-        <p className="mt-1 text-xs font-body text-[var(--amber)]">
+        <p className="mt-1 text-xs font-body text-[var(--amber-ink)]">
           {reviewCount} clause{reviewCount > 1 ? 's' : ''} à valider
         </p>
       ) : (
@@ -178,7 +178,7 @@ export function ContractReviewRail({
           <button
             type="button"
             onClick={onDelete}
-            className="min-h-11 rounded-[var(--radius-sm)] px-3 py-2 text-sm font-body text-[#EF4444] transition hover:bg-[#FEF2F2]"
+            className="min-h-11 rounded-[var(--radius-sm)] px-3 py-2 text-sm font-body text-[var(--danger)] transition hover:bg-[var(--danger-soft)]"
           >
             Supprimer le brouillon
           </button>

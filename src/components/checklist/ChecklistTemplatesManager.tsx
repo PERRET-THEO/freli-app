@@ -163,7 +163,7 @@ export function ChecklistTemplatesManager({
 
   return (
     <div className="space-y-4">
-      {error ? <p className="text-sm font-body text-[var(--amber)]">{error}</p> : null}
+      {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
 
       <TemplateIntroCard
         title="Modèles de checklist"
@@ -186,7 +186,7 @@ export function ChecklistTemplatesManager({
               <TemplateItemCard
                 key={template.id}
                 icon={
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--mint-soft)] font-display text-sm font-extrabold text-[var(--mint)]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--mint-soft)] font-display text-sm font-extrabold text-[var(--mint-ink)]">
                     ✓
                   </div>
                 }

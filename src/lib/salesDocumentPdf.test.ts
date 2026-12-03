@@ -1,10 +1,13 @@
 // @vitest-environment node
-import { PDFDocument, StandardFonts } from 'pdf-lib'
+import { decodePDFRawStream, PDFDocument, PDFRawStream, StandardFonts } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { computeTotals } from './salesDocuments'
+import { rgb } from 'pdf-lib'
 import {
   buildSalesDocumentPdf,
+  contrastOnWhite,
   pdfInputFromDocument,
+  readableAccent,
   sanitizePdfText,
   type SalesPdfInput,
   type SalesPdfLine,
@@ -20,6 +23,25 @@ async function extractText(bytes: Uint8Array): Promise<string[]> {
     pages.push(content.items.map((it) => ('str' in it ? it.str : '')).join(' '))
   }
   return pages
+}
+
+/** Couleurs de remplissage / trait réellement écrites dans le PDF, en hexadécimal. */
+async function pdfColors(bytes: Uint8Array): Promise<Set<string>> {
+  const doc = await PDFDocument.load(bytes)
+  const colors = new Set<string>()
+  for (const [, obj] of doc.context.enumerateIndirectObjects()) {
+    if (!(obj instanceof PDFRawStream)) continue
+    let content: string
+    try {
+      content = new TextDecoder('latin1').decode(decodePDFRawStream(obj).decode())
+    } catch {
+      continue
+    }
+    for (const m of content.matchAll(/([\d.]+) ([\d.]+) ([\d.]+) (?:rg|RG)\b/g)) {
+      colors.add('#' + [m[1], m[2], m[3]].map((v) => Math.round(Number(v) * 255).toString(16).padStart(2, '0')).join(''))
+    }
+  }
+  return colors
 }
 
 const lines: SalesPdfLine[] = [
@@ -77,6 +99,21 @@ function makeInput(over: Partial<SalesPdfInput> = {}): SalesPdfInput {
 }
 
 describe('PDF devis / facture', () => {
+  it('affiche le champ « Prestation » en entier, même long (mention obligatoire)', async () => {
+    const serviceDate =
+      'Du 3 au 28 novembre 2026, sur site client à Lyon puis à distance, ateliers et recette inclus, MOTFINAL'
+    const bytes = await buildSalesDocumentPdf(makeInput({ serviceDate: serviceDate.padEnd(120, '.') }))
+    const pages = await extractText(bytes)
+    const text = pages.join(' ').replace(/\s+/g, ' ')
+    for (const word of ['novembre', 'Lyon', 'distance,', 'recette', 'MOTFINAL']) expect(text).toContain(word)
+    expect(pages).toHaveLength(1)
+  })
+
+  it('garde une prestation courte dans le bandeau des dates', async () => {
+    const [text] = await extractText(await buildSalesDocumentPdf(makeInput({ serviceDate: 'Octobre 2026' })))
+    expect(text.replace(/\s+/g, ' ')).toMatch(/PRESTATION.*Octobre 2026/i)
+  })
+
   it('génère une facture lisible avec toutes les mentions', async () => {
     const bytes = await buildSalesDocumentPdf(makeInput())
     expect(bytes.byteLength).toBeGreaterThan(1500)
@@ -85,8 +122,8 @@ describe('PDF devis / facture', () => {
     expect(loaded.getTitle()).toBe('Facture FAC-2026-0007')
     const [text] = await extractText(bytes)
     for (const expected of [
-      'FACTURE',
-      'FAC-2026-0007',
+      'Facture',
+      'N° FAC-2026-0007',
       'Studio Alpha',
       'Durand SARL',
       'Marie Durand',
@@ -118,8 +155,9 @@ describe('PDF devis / facture', () => {
       makeInput({ kind: 'quote', number: 'DEV-2026-0001', validUntil: '2026-12-15', dueDate: null, sourceNumber: null }),
     )
     const [text] = await extractText(bytes)
-    expect(text).toContain('DEVIS')
+    expect(text).toContain('Devis')
     expect(text).toContain('Bon pour accord')
+    expect(text).toContain('Lu et approuvé')
     expect(text.replace(/\s+/g, ' ')).toContain("valable jusqu'au 15/12/2026")
     expect(text).not.toContain('IBAN')
     expect(text).not.toContain('40 €')
@@ -128,7 +166,7 @@ describe('PDF devis / facture', () => {
   it('génère un avoir référant la facture', async () => {
     const bytes = await buildSalesDocumentPdf(makeInput({ kind: 'credit_note', number: 'AV-2026-0001', sourceNumber: 'FAC-2026-0007' }))
     const [text] = await extractText(bytes)
-    expect(text).toContain('AVOIR')
+    expect(text).toContain('Avoir')
     expect(text).toContain('Montant de l’avoir TTC')
     expect(text).toContain('FAC-2026-0007')
   })
@@ -165,8 +203,26 @@ describe('PDF devis / facture', () => {
       expect(p).toContain(`Page ${i + 1}/${pages.length}`)
     })
     expect(pages.slice(1).every((p) => p.includes('DÉSIGNATION') || p.includes('Total TTC'))).toBe(true)
+    // Les pages suivantes rappellent le document et son numéro.
+    expect(pages.slice(1).every((p) => p.includes('Facture FAC-2026-0007'))).toBe(true)
     expect(pages.join(' ')).toContain('Ligne 60')
     expect(pages.join(' ').replace(/\s+/g, ' ')).toContain('720,00 €')
+  })
+
+  it('ne laisse jamais les totaux seuls en haut d’une page', async () => {
+    for (let count = 8; count <= 40; count += 2) {
+      const many: SalesPdfLine[] = Array.from({ length: count }, (_, i) => ({
+        description: `Poste ${i + 1}${i % 4 === 0 ? ' — '.concat('détail '.repeat(14)) : ''}`,
+        quantity: 1,
+        unit: 'jour',
+        unit_price_ht: 100,
+        vat_rate: 20,
+        discount_percent: 0,
+      }))
+      const pages = await extractText(await buildSalesDocumentPdf(makeInput({ lines: many })))
+      const totalsPage = pages.find((p) => p.includes('Total TTC'))
+      expect(totalsPage, `${count} lignes`).toContain(`Poste ${count}`)
+    }
   })
 
   it('intègre le logo PNG et ignore un logo invalide', async () => {
@@ -181,9 +237,71 @@ describe('PDF devis / facture', () => {
     expect(text).toContain('Studio Alpha')
   })
 
+  it('n’écrit qu’une fois les conditions de paiement d’un devis', async () => {
+    const bytes = await buildSalesDocumentPdf(
+      makeInput({ kind: 'quote', number: 'DEV-2026-0001', validUntil: '2026-12-15', dueDate: null, sourceNumber: null }),
+    )
+    const [text] = await extractText(bytes)
+    expect(text.split('Paiement à 30 jours par virement.').length - 1).toBe(1)
+  })
+
+  it('ne signale le brouillon qu’une fois en en-tête (plus de pastille en double)', async () => {
+    const bytes = await buildSalesDocumentPdf(makeInput({ isDraft: true, number: null }))
+    const [text] = await extractText(bytes)
+    // Le filigrane + la ligne « Brouillon — non numéroté » : pas de troisième mention.
+    expect(text.match(/BROUILLON/g)?.length).toBe(1)
+  })
+
+  it('assombrit une couleur de marque trop claire pour rester lisible, sans toucher au violet Freli', () => {
+    const yellow = rgb(1, 0.85, 0.2)
+    expect(contrastOnWhite(yellow)).toBeLessThan(3)
+    expect(contrastOnWhite(readableAccent(yellow))).toBeGreaterThanOrEqual(3)
+    const violet = rgb(0x5b / 255, 0x6e / 255, 0xf5 / 255)
+    expect(readableAccent(violet)).toEqual(violet)
+  })
+
+  it('sans couleur d’agence, le PDF utilise exactement le violet Freli #5b6ef5', async () => {
+    const colors = await pdfColors(await buildSalesDocumentPdf(makeInput({ brandColor: null })))
+    expect(colors).toContain('#5b6ef5')
+    // Aucune autre teinte violette/bleue parasite.
+    const blues = [...colors].filter((c) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+      return b > 140 && b - r > 50 && b - g > 50
+    })
+    expect(blues).toEqual(['#5b6ef5'])
+  })
+
+  it('reprend la couleur exacte de l’agence quand elle est lisible', async () => {
+    const colors = await pdfColors(await buildSalesDocumentPdf(makeInput({ brandColor: '#0f766e' })))
+    expect(colors).toContain('#0f766e')
+  })
+
   it('un devis standard tient sur une seule page', async () => {
     const bytes = await buildSalesDocumentPdf(
       makeInput({ kind: 'quote', number: 'DEV-2026-0001', validUntil: '2026-12-15', dueDate: null, sourceNumber: null }),
+    )
+    const loaded = await PDFDocument.load(bytes)
+    expect(loaded.getPageCount()).toBe(1)
+  })
+
+  it('un devis de trois lignes avec notes tient sur une page, bon pour accord compris', async () => {
+    const three: SalesPdfLine[] = [
+      { ...lines[0], description: 'Création du site vitrine (5 pages) — maquettes, intégration et mise en ligne' },
+      { ...lines[1], description: 'Rédaction des contenus SEO' },
+      lines[1],
+    ]
+    const base = makeInput()
+    const bytes = await buildSalesDocumentPdf(
+      makeInput({
+        kind: 'quote',
+        number: 'DEV-2026-0001',
+        validUntil: '2026-12-15',
+        dueDate: null,
+        sourceNumber: null,
+        lines: three,
+        notes: 'Merci pour votre confiance. N’hésitez pas à me contacter pour toute question.',
+        issuer: { ...base.issuer, contact_email: 'bonjour@studio-alpha.fr', contact_phone: '06 12 34 56 78' },
+      }),
     )
     const loaded = await PDFDocument.load(bytes)
     expect(loaded.getPageCount()).toBe(1)

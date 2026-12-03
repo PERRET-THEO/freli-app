@@ -39,7 +39,7 @@ export function DashboardLayout({
       <CommandPalette />
 
       {/* Réserve la place de la sidebar via padding (pas margin) → pas d’overflow 100%+ml. */}
-      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out md:block md:flex-none md:pl-[var(--sidebar-current-width)]">
+      <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col transition-[padding] duration-100 ease-linear md:block md:flex-none md:pl-[var(--sidebar-current-width)]">
         {/* Centre le contenu dans l’espace restant. w-full mobile : évite min-content. */}
         <div
           className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col md:block ${contentMax}`}

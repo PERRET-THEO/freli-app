@@ -169,7 +169,7 @@ export function ClauseLibraryPanel({ agencyId, enabled }: Props) {
         <Button onClick={() => void handleAdd()} disabled={saving || !agencyId}>
           {saving ? 'Ajout…' : 'Ajouter la clause'}
         </Button>
-        {error ? <p className="text-sm font-body text-[var(--amber)]">{error}</p> : null}
+        {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
       </div>
 
       {clauses.filter((c) => c.is_active).length > 0 ? (
@@ -194,7 +194,7 @@ export function ClauseLibraryPanel({ agencyId, enabled }: Props) {
                   <button
                     type="button"
                     onClick={() => void deactivate(clause.id)}
-                    className="text-xs font-body text-[var(--amber)] hover:underline"
+                    className="text-xs font-body text-[var(--amber-ink)] hover:underline"
                   >
                     Désactiver
                   </button>

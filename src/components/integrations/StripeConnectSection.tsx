@@ -33,8 +33,8 @@ export function StripeConnectSection({
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-body font-medium ${
                     !stripeCheckoutReady
-                      ? 'bg-[var(--amber)]/15 text-[var(--amber)]'
-                      : 'bg-[var(--mint-soft)] text-[var(--mint)]'
+                      ? 'bg-[var(--amber)]/15 text-[var(--amber-ink)]'
+                      : 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
                   }`}
                 >
                   {!stripeCheckoutReady ? 'À finaliser' : 'Connecté'}
@@ -78,13 +78,13 @@ export function StripeConnectSection({
           </p>
         )}
         {connected && !stripeCheckoutReady && (
-          <p className="rounded-[var(--radius-sm)] bg-[var(--amber-soft)] px-3 py-2 text-xs font-body text-[var(--amber)]">
+          <p className="rounded-[var(--radius-sm)] bg-[var(--amber-soft)] px-3 py-2 text-xs font-body text-[var(--amber-ink)]">
             Votre compte est lié mais pas encore prêt à encaisser. Finalisez l&apos;inscription Stripe
             pour envoyer des liens de paiement.
           </p>
         )}
         {stripeError ? (
-          <p className="text-sm font-body text-[var(--amber)]">{stripeError}</p>
+          <p className="text-sm font-body text-[var(--danger)]">{stripeError}</p>
         ) : null}
         <div className="flex flex-wrap gap-2">
           {(!connected || !stripeCheckoutReady) && (
@@ -115,7 +115,7 @@ export function StripeConnectSection({
                 type="button"
                 disabled={isSaving}
                 onClick={onDisconnect}
-                className="rounded-[var(--radius-sm)] border border-[#EF4444] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[#EF4444] transition hover:bg-[#FEF2F2] disabled:opacity-50"
+                className="rounded-[var(--radius-sm)] border border-[var(--danger)] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[var(--danger)] transition hover:bg-[var(--danger-soft)] disabled:opacity-50"
               >
                 Déconnecter Stripe
               </button>

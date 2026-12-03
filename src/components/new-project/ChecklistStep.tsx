@@ -125,11 +125,11 @@ export function ChecklistStep({
       </div>
 
       {emptyChecklist ? (
-        <p className="mt-3 text-sm font-body text-[var(--amber)]">
+        <p className="mt-3 text-sm font-body text-[var(--amber-ink)]">
           Ajoutez au moins une étape avant de créer le projet.
         </p>
       ) : null}
-      {error ? <p className="mt-3 text-sm font-body text-[var(--amber)]">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm font-body text-[var(--danger)]">{error}</p> : null}
 
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <Button variant="secondary" onClick={onBack} disabled={loading}>

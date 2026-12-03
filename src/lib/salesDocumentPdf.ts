@@ -1,4 +1,15 @@
-import { degrees, PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage, type RGB } from 'pdf-lib'
+import {
+  degrees,
+  PDFDocument,
+  popGraphicsState,
+  pushGraphicsState,
+  rgb,
+  setCharacterSpacing,
+  StandardFonts,
+  type PDFFont,
+  type PDFPage,
+  type RGB,
+} from 'pdf-lib'
 import {
   buildLegalMentions,
   formatDateFr,
@@ -54,17 +65,59 @@ export type SalesPdfInput = {
   logoPng?: Uint8Array | null
 }
 
+
+/*
+ * Mise en page : un document imprimé, pas un écran. Papier blanc, filets fins,
+ * une seule touche de couleur de marque (le filet d'en-tête et les montants dus),
+ * hiérarchie portée par la typographie plutôt que par des encadrés colorés.
+ */
 const A4: [number, number] = [595.28, 841.89]
-const MARGIN = 44
-const INK = rgb(0.05, 0.06, 0.08)
-const MUTED = rgb(0.35, 0.37, 0.43)
-const BORDER = rgb(0.87, 0.86, 0.83)
+const PAGE_W = A4[0]
+const PAGE_H = A4[1]
+const MARGIN = 48
+const CONTENT_W = PAGE_W - MARGIN * 2
+const RIGHT = PAGE_W - MARGIN
+const TOP = PAGE_H - MARGIN
+/** Limite basse du contenu : le pied de page occupe la zone en dessous. */
+const BOTTOM = 66
+
+// Encres (contraste sur blanc : INK 18:1, TEXT2 8:1, MUTED 5,4:1).
+const INK = rgb(0.067, 0.075, 0.098)
+const TEXT2 = rgb(0.29, 0.31, 0.36)
+const MUTED = rgb(0.4, 0.42, 0.47)
+const HAIRLINE = rgb(0.86, 0.87, 0.89)
+const FRAME = rgb(0.76, 0.77, 0.8)
+/** Ambre foncé (≈ --amber-ink) pour signaler un brouillon. */
+const DRAFT = rgb(0.6, 0.36, 0)
 
 function parseHexColor(hex: string | null | undefined): RGB {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex?.trim() ?? '')
   if (!m) return rgb(0.357, 0.431, 0.961) // --accent
   const n = parseInt(m[1], 16)
   return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255)
+}
+
+function channel(v: number): number {
+  return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
+
+/** Contraste WCAG d'une couleur sur papier blanc. */
+export function contrastOnWhite(c: RGB): number {
+  const l = 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+  return 1.05 / (l + 0.05)
+}
+
+/**
+ * Couleur de marque utilisée pour du texte en grand corps gras (≥ 14 pt) :
+ * gardée telle quelle si elle atteint 3:1 (WCAG, grand texte), sinon assombrie
+ * juste assez. Une marque jaune pâle reste ainsi lisible à l'impression.
+ */
+export function readableAccent(c: RGB, min = 3): RGB {
+  let out = c
+  for (let i = 0; i < 24 && contrastOnWhite(out) < min; i++) {
+    out = rgb(out.red * 0.9, out.green * 0.9, out.blue * 0.9)
+  }
+  return out
 }
 
 /**
@@ -74,7 +127,7 @@ function parseHexColor(hex: string | null | undefined): RGB {
 export function sanitizePdfText(font: PDFFont, text: string): string {
   const normalized = text
     .replace(/[\u00a0\u202f\u2007\u2009]/g, ' ')
-    .replace(/[‐-‒]/g, '-')
+    .replace(/[\u2010-\u2012]/g, '-')
     .replace(/\t/g, '    ')
   let out = ''
   for (const ch of normalized) {
@@ -174,55 +227,38 @@ type Ctx = {
   y: number
   font: PDFFont
   bold: PDFFont
+  /** Couleur de marque brute (filets). */
   accent: RGB
-  tint: RGB
+  /** Couleur de marque lisible en texte de grand corps. */
+  accentText: RGB
   input: SalesPdfInput
 }
 
-const PAGE_W = A4[0]
-const CONTENT_W = PAGE_W - MARGIN * 2
-const RIGHT = PAGE_W - MARGIN
-const FOOTER_SPACE = 32
-const WHITE = rgb(1, 1, 1)
-const LINE = rgb(0.9, 0.9, 0.92)
-const FAINT = rgb(0.55, 0.57, 0.62)
-
-/** Colonnes du tableau (bords droits pour les montants). */
-const COLS = {
-  desc: MARGIN + 10,
-  qty: MARGIN + 296,
-  price: MARGIN + 378,
-  vat: MARGIN + 424,
-  total: RIGHT - 10,
+type TextOpts = {
+  size?: number
+  bold?: boolean
+  color?: RGB
+  align?: 'left' | 'right' | 'center'
+  /** Espacement des lettres (pt), pour les petites capitales. */
+  tracking?: number
 }
 
-function mix(color: RGB, ratio: number): RGB {
-  // ratio = part de la couleur (0..1), le reste en blanc
-  return rgb(
-    color.red * ratio + (1 - ratio),
-    color.green * ratio + (1 - ratio),
-    color.blue * ratio + (1 - ratio),
-  )
+function measure(ctx: Ctx, value: string, size: number, bold = false, tracking = 0): number {
+  const font = bold ? ctx.bold : ctx.font
+  const clean = sanitizePdfText(font, value)
+  return font.widthOfTextAtSize(clean, size) + tracking * Math.max(0, [...clean].length - 1)
 }
 
-function text(
-  ctx: Ctx,
-  value: string,
-  x: number,
-  y: number,
-  opts: { size?: number; bold?: boolean; color?: RGB; align?: 'left' | 'right' | 'center' } = {},
-) {
+function text(ctx: Ctx, value: string, x: number, y: number, opts: TextOpts = {}) {
   const font = opts.bold ? ctx.bold : ctx.font
   const size = opts.size ?? 9
+  const tracking = opts.tracking ?? 0
   const clean = sanitizePdfText(font, value)
-  const width = font.widthOfTextAtSize(clean, size)
-  const dx = opts.align === 'right' ? width : opts.align === 'center' ? width / 2 : 0
+  const w = font.widthOfTextAtSize(clean, size) + tracking * Math.max(0, [...clean].length - 1)
+  const dx = opts.align === 'right' ? w : opts.align === 'center' ? w / 2 : 0
+  if (tracking) ctx.page.pushOperators(pushGraphicsState(), setCharacterSpacing(tracking))
   ctx.page.drawText(clean, { x: x - dx, y, size, font, color: opts.color ?? INK })
-}
-
-function width(ctx: Ctx, value: string, size: number, bold = false): number {
-  const font = bold ? ctx.bold : ctx.font
-  return font.widthOfTextAtSize(sanitizePdfText(font, value), size)
+  if (tracking) ctx.page.pushOperators(popGraphicsState())
 }
 
 /** Rectangle à coins arrondis (y = bord bas). */
@@ -257,66 +293,72 @@ function roundedRect(
   })
 }
 
-function hline(ctx: Ctx, y: number, color: RGB = LINE, thickness = 0.6, x1 = MARGIN, x2 = RIGHT) {
+function hline(ctx: Ctx, y: number, color: RGB = HAIRLINE, thickness = 0.5, x1 = MARGIN, x2 = RIGHT) {
   ctx.page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness, color })
 }
 
+/** Petit intitulé en capitales espacées. */
 function label(ctx: Ctx, value: string, x: number, y: number, opts: { color?: RGB; align?: 'left' | 'right' } = {}) {
-  text(ctx, value.toUpperCase(), x, y, { size: 6.8, bold: true, color: opts.color ?? FAINT, align: opts.align })
+  text(ctx, value.toUpperCase(), x, y, { size: 6.8, bold: true, color: opts.color ?? MUTED, align: opts.align, tracking: 0.6 })
 }
 
 function drawWatermark(ctx: Ctx) {
   if (!ctx.input.isDraft) return
-  ctx.page.drawText('BROUILLON', {
-    x: 130,
-    y: 300,
-    size: 90,
-    font: ctx.bold,
-    color: rgb(0.8, 0.8, 0.82),
-    opacity: 0.22,
-    rotate: degrees(35),
-  })
+  const word = 'BROUILLON'
+  const size = 96
+  const angle = (35 * Math.PI) / 180
+  const w = ctx.bold.widthOfTextAtSize(word, size)
+  const capH = size * 0.72
+  // Point d'origine choisi pour que le centre du mot tombe au centre de la page.
+  const x = PAGE_W / 2 - (w / 2) * Math.cos(angle) + (capH / 2) * Math.sin(angle)
+  const y = PAGE_H / 2 - (w / 2) * Math.sin(angle) - (capH / 2) * Math.cos(angle)
+  ctx.page.drawText(word, { x, y, size, font: ctx.bold, color: INK, opacity: 0.055, rotate: degrees(35) })
 }
 
-function drawTopBand(ctx: Ctx) {
-  ctx.page.drawRectangle({ x: 0, y: A4[1] - 5, width: PAGE_W, height: 5, color: ctx.accent })
-}
-
-/** En-tête compact des pages suivantes. */
+/** En-tête compact des pages suivantes : émetteur, document et numéro. */
 function drawContinuationHeader(ctx: Ctx) {
-  const label0 = KIND_LABELS[ctx.input.kind].title
-  const ref = ctx.input.number ?? 'Brouillon'
-  text(ctx, ctx.input.issuer.name ?? '', MARGIN, ctx.y - 8, { bold: true, size: 9, color: ctx.accent })
-  text(ctx, `${label0} ${ref}`, RIGHT, ctx.y - 8, { size: 8.5, color: MUTED, align: 'right' })
-  ctx.y -= 28
+  const kind = KIND_LABELS[ctx.input.kind].singular
+  const ref = ctx.input.number ?? 'brouillon'
+  text(ctx, ctx.input.issuer.name ?? '', MARGIN, TOP - 8, { bold: true, size: 9 })
+  text(ctx, `${kind} ${ref}`, RIGHT, TOP - 8, { size: 9, color: TEXT2, align: 'right' })
+  hline(ctx, TOP - 18)
+  ctx.y = TOP - 44
 }
 
 function newPage(ctx: Ctx) {
   ctx.page = ctx.doc.addPage(A4)
-  ctx.y = A4[1] - MARGIN
-  drawTopBand(ctx)
   drawWatermark(ctx)
   drawContinuationHeader(ctx)
 }
 
 function ensureSpace(ctx: Ctx, needed: number, onNewPage?: () => void) {
-  if (ctx.y - needed < MARGIN + FOOTER_SPACE) {
+  if (ctx.y - needed < BOTTOM) {
     newPage(ctx)
     onNewPage?.()
   }
 }
 
-function drawTableHeader(ctx: Ctx) {
-  const h = 24
-  roundedRect(ctx, MARGIN, ctx.y - h, CONTENT_W, h, 5, { color: ctx.tint })
-  const y = ctx.y - 15
-  const c = ctx.accent
-  label(ctx, 'Désignation', COLS.desc, y, { color: c })
-  label(ctx, 'Qté', COLS.qty, y, { color: c, align: 'right' })
-  label(ctx, 'Prix unit. HT', COLS.price, y, { color: c, align: 'right' })
-  if (!ctx.input.vatExempt) label(ctx, 'TVA', COLS.vat, y, { color: c, align: 'right' })
-  label(ctx, 'Total HT', COLS.total, y, { color: c, align: 'right' })
-  ctx.y -= h + 12
+/** Bords droits des colonnes (montants alignés à droite). */
+type Cols = { desc: number; descW: number; qtyW: number; qty: number; price: number; vat: number | null; total: number }
+
+function tableColumns(vatExempt: boolean): Cols {
+  const total = RIGHT
+  const vat = vatExempt ? null : total - 74
+  const price = vat === null ? total - 76 : vat - 42
+  const qty = price - 78
+  const descW = qty - 58 - MARGIN
+  return { desc: MARGIN, descW, qtyW: 50, qty, price, vat, total }
+}
+
+function drawTableHeader(ctx: Ctx, cols: Cols) {
+  const y = ctx.y
+  label(ctx, 'Désignation', cols.desc, y)
+  label(ctx, 'Qté', cols.qty, y, { align: 'right' })
+  label(ctx, 'Prix unit. HT', cols.price, y, { align: 'right' })
+  if (cols.vat !== null) label(ctx, 'TVA', cols.vat, y, { align: 'right' })
+  label(ctx, 'Total HT', cols.total, y, { align: 'right' })
+  hline(ctx, y - 8, INK, 0.75)
+  ctx.y = y - 8 - 18
 }
 
 type Logo = { image: Awaited<ReturnType<PDFDocument['embedPng']>>; w: number; h: number }
@@ -328,8 +370,8 @@ async function embedLogo(doc: PDFDocument, bytes: Uint8Array | null | undefined)
     const isJpg = bytes[0] === 0xff && bytes[1] === 0xd8
     if (!isPng && !isJpg) return null
     const image = isPng ? await doc.embedPng(bytes) : await doc.embedJpg(bytes)
-    const maxW = 130
-    const maxH = 46
+    const maxW = 150
+    const maxH = 48
     const scale = Math.min(maxW / image.width, maxH / image.height, 1)
     return { image, w: image.width * scale, h: image.height * scale }
   } catch {
@@ -352,19 +394,18 @@ export async function buildSalesDocumentPdf(input: SalesPdfInput): Promise<Uint8
   const ctx: Ctx = {
     doc,
     page: doc.addPage(A4),
-    y: A4[1] - MARGIN,
+    y: TOP,
     font,
     bold,
     accent,
-    tint: mix(accent, 0.08),
+    accentText: readableAccent(accent),
     input,
   }
-  drawTopBand(ctx)
   drawWatermark(ctx)
   const logo = await embedLogo(doc, input.logoPng)
 
   // ---------------------------------------------------------------- En-tête
-  const top = ctx.y
+  const top = TOP
   const issuerLines = partyLines(input.issuer, 'issuer')
   const issuerName = issuerLines[0] || 'Votre entreprise'
   let headerBottom: number
@@ -374,134 +415,118 @@ export async function buildSalesDocumentPdf(input: SalesPdfInput): Promise<Uint8
     // Logo plutôt carré (pictogramme) : le nom de l'agence l'accompagne.
     if (logo.w / logo.h < 2) {
       const nameX = MARGIN + logo.w + 12
-      const nameLines = wrapText(bold, sanitizePdfText(bold, issuerName), 14, 250)
-      const blockH = nameLines.length * 17
-      const startY = top - logo.h / 2 + blockH / 2 - 12
-      nameLines.forEach((l, i) => text(ctx, l, nameX, startY - i * 17, { bold: true, size: 14, color: INK }))
+      const nameLines = wrapText(bold, sanitizePdfText(bold, issuerName), 13, 230)
+      const lead = 16
+      const blockH = (nameLines.length - 1) * lead
+      const startY = top - logo.h / 2 + blockH / 2 - 4.5
+      nameLines.forEach((l, i) => text(ctx, l, nameX, startY - i * lead, { bold: true, size: 13 }))
+      headerBottom = Math.min(headerBottom, startY - blockH - 5)
     }
   } else {
-    const nameLines = wrapText(bold, sanitizePdfText(bold, issuerName), 17, 280)
-    nameLines.forEach((l, i) => text(ctx, l, MARGIN, top - 15 - i * 20, { bold: true, size: 17, color: accent }))
-    headerBottom = top - 15 - (nameLines.length - 1) * 20 - 6
+    const nameLines = wrapText(bold, sanitizePdfText(bold, issuerName), 16, 280)
+    nameLines.forEach((l, i) => text(ctx, l, MARGIN, top - 15 - i * 19, { bold: true, size: 16, color: ctx.accentText }))
+    headerBottom = top - 15 - (nameLines.length - 1) * 19 - 5
   }
 
-  text(ctx, kindLabel.title, RIGHT, top - 8, { bold: true, size: 8.5, color: accent, align: 'right' })
-  const numberText = input.number ?? 'Brouillon — non numéroté'
-  const numberSize = input.number ? 19 : 13
-  text(ctx, numberText, RIGHT, top - 30, { bold: true, size: numberSize, align: 'right' })
-  if (input.isDraft) {
-    const pill = 'BROUILLON'
-    const pw = width(ctx, pill, 7, true) + 16
-    roundedRect(ctx, RIGHT - pw, top - 52, pw, 14, 7, { color: rgb(0.99, 0.94, 0.85) })
-    text(ctx, pill, RIGHT - pw / 2, top - 47.5, { bold: true, size: 7, color: rgb(0.62, 0.38, 0.05), align: 'center' })
-    headerBottom = Math.min(headerBottom, top - 52)
-  } else {
-    headerBottom = Math.min(headerBottom, top - 36)
-  }
-  ctx.y = headerBottom - 18
-
-  // ----------------------------------------------------- Bandeau d'informations
-  const meta: Array<[string, string, boolean]> = []
-  const issueLabel = input.kind === 'quote' ? 'Date du devis' : 'Date d’émission'
-  meta.push([issueLabel, input.isDraft && input.kind !== 'quote' ? 'À la finalisation' : formatDateFr(input.issueDate), false])
-  if (input.kind === 'quote' && input.validUntil) meta.push(['Valable jusqu’au', formatDateFr(input.validUntil), false])
-  if (input.kind === 'invoice' && input.dueDate) meta.push(['Échéance', formatDateFr(input.dueDate), false])
-  if (input.kind === 'invoice' && input.serviceDate) meta.push(['Prestation', input.serviceDate, false])
-  if (input.kind === 'invoice' && input.sourceNumber) meta.push(['Réf. devis', input.sourceNumber, false])
-  if (input.kind === 'credit_note' && input.sourceNumber) meta.push(['Facture d’origine', input.sourceNumber, false])
-  const amountLabel =
-    input.kind === 'quote' ? (input.vatExempt ? 'Montant' : 'Montant TTC') : input.kind === 'credit_note' ? 'Montant de l’avoir' : 'Montant dû'
-  meta.push([amountLabel, formatMoney(input.totals.totalTtc), true])
-
-  const metaH = 46
-  roundedRect(ctx, MARGIN, ctx.y - metaH, CONTENT_W, metaH, 8, { color: rgb(0.972, 0.972, 0.965) })
-  const cellW = CONTENT_W / meta.length
-  meta.forEach(([k, v, strong], i) => {
-    const x = MARGIN + 14 + i * cellW
-    label(ctx, k, x, ctx.y - 17)
-    const maxW = cellW - 20
-    let size = strong ? 12 : 10
-    while (size > 7 && width(ctx, v, size, true) > maxW) size -= 0.5
-    text(ctx, v, x, ctx.y - 33, { bold: true, size, color: strong ? accent : INK })
-    if (i > 0) {
-      ctx.page.drawLine({
-        start: { x: MARGIN + i * cellW, y: ctx.y - 10 },
-        end: { x: MARGIN + i * cellW, y: ctx.y - metaH + 10 },
-        thickness: 0.6,
-        color: LINE,
-      })
-    }
+  text(ctx, kindLabel.singular, RIGHT, top - 21, { bold: true, size: 24, align: 'right' })
+  const reference = input.number ? `N° ${input.number}` : 'Brouillon — non numéroté'
+  text(ctx, reference, RIGHT, top - 38, {
+    size: 10,
+    bold: input.isDraft,
+    color: input.isDraft ? DRAFT : TEXT2,
+    align: 'right',
   })
-  ctx.y -= metaH + 20
+  headerBottom = Math.min(headerBottom, top - 42)
+  ctx.y = headerBottom - 16
+  ctx.page.drawRectangle({ x: MARGIN, y: ctx.y - 1.6, width: CONTENT_W, height: 1.6, color: accent })
+  ctx.y -= 25
 
   // ---------------------------------------------------------- Émetteur / client
-  const colW = (CONTENT_W - 24) / 2
-  const clientX = MARGIN + colW + 24
+  const gutter = 32
+  const colW = (CONTENT_W - gutter) / 2
+  const clientX = MARGIN + colW + gutter
   const clientLines = partyLines(input.client, 'client')
   label(ctx, 'Émetteur', MARGIN, ctx.y)
   label(ctx, input.kind === 'quote' ? 'Destinataire' : input.kind === 'credit_note' ? 'Client' : 'Facturé à', clientX, ctx.y)
-  hline(ctx, ctx.y - 6, LINE, 0.6, MARGIN, MARGIN + colW)
-  hline(ctx, ctx.y - 6, accent, 1.2, clientX, RIGHT)
   const drawParty = (lines: string[], x: number): number => {
-    let y = ctx.y - 22
+    let y = ctx.y - 18
     lines.forEach((line, i) => {
-      const size = i === 0 ? 10.5 : 8.5
-      const wrapped = wrapText(i === 0 ? bold : font, sanitizePdfText(i === 0 ? bold : font, line), size, colW)
-      for (const w of wrapped) {
-        text(ctx, w, x, y, { size, bold: i === 0, color: i === 0 ? INK : MUTED })
-        y -= i === 0 ? 14 : 11.5
+      const first = i === 0
+      const size = first ? 10.5 : 8.8
+      const f = first ? bold : font
+      for (const w of wrapText(f, sanitizePdfText(f, line), size, colW)) {
+        text(ctx, w, x, y, { size, bold: first, color: first ? INK : TEXT2 })
+        y -= first ? 14 : 12.2
       }
-      if (i === 0) y -= 1
+      if (first) y -= 2
     })
     return y
   }
   const yIssuer = drawParty([issuerName, ...issuerLines.slice(1)], MARGIN)
   const yClient = drawParty(clientLines, clientX)
-  ctx.y = Math.min(yIssuer, yClient) - 14
+  ctx.y = Math.min(yIssuer, yClient) - 6
+
+  // ------------------------------------------------- Bandeau dates / montant dû
+  const meta: Array<[string, string]> = []
+  const issueLabel = input.kind === 'quote' ? 'Date du devis' : 'Date d’émission'
+  meta.push([issueLabel, input.isDraft && input.kind !== 'quote' ? 'À la finalisation' : formatDateFr(input.issueDate)])
+  if (input.kind === 'quote' && input.validUntil) meta.push(['Valable jusqu’au', formatDateFr(input.validUntil)])
+  if (input.kind === 'invoice' && input.dueDate) meta.push(['Échéance', formatDateFr(input.dueDate)])
+  if (input.kind === 'invoice' && input.serviceDate) meta.push(['Prestation', input.serviceDate])
+  if (input.kind === 'invoice' && input.sourceNumber) meta.push(['Réf. devis', input.sourceNumber])
+  if (input.kind === 'credit_note' && input.sourceNumber) meta.push(['Facture d’origine', input.sourceNumber])
+  const amountLabel =
+    input.kind === 'quote' ? (input.vatExempt ? 'Montant' : 'Montant TTC') : input.kind === 'credit_note' ? 'Montant de l’avoir' : 'Montant dû'
+  const amount = formatMoney(input.totals.totalTtc)
+
+  const metaWrap = (v: string, width: number) => wrapText(bold, sanitizePdfText(bold, v), 9.5, width - 14)
+  // Une valeur qui ne tient pas sur 2 lignes (ex. « Prestation » détaillée) quitte le bandeau
+  // et s'affiche en entier, sur toute la largeur, juste en dessous : rien n'est tronqué.
+  let stripMeta = meta
+  for (;;) {
+    const width = CONTENT_W / (stripMeta.length + 1)
+    const tooLong = stripMeta.filter(([, v]) => metaWrap(v, width).length > 2)
+    if (tooLong.length === 0) break
+    stripMeta = stripMeta.filter((entry) => !tooLong.includes(entry))
+  }
+  const longMeta = meta.filter((entry) => !stripMeta.includes(entry))
+
+  const cellW = CONTENT_W / (stripMeta.length + 1)
+  const stripTop = ctx.y
+  hline(ctx, stripTop)
+  let metaLines = 1
+  stripMeta.forEach(([k, v], i) => {
+    const x = MARGIN + i * cellW
+    label(ctx, k, x, stripTop - 17)
+    const lines = metaWrap(v, cellW)
+    lines.forEach((l, li) => text(ctx, l, x, stripTop - 32 - li * 12, { bold: true, size: 9.5 }))
+    metaLines = Math.max(metaLines, lines.length)
+  })
+  label(ctx, amountLabel, RIGHT, stripTop - 17, { align: 'right' })
+  let amountSize = 14
+  while (amountSize > 10 && measure(ctx, amount, amountSize, true) > cellW - 6) amountSize -= 0.5
+  text(ctx, amount, RIGHT, stripTop - 33, { bold: true, size: amountSize, color: ctx.accentText, align: 'right' })
+  let stripBottom = stripTop - 32 - (metaLines - 1) * 12 - 13
+  hline(ctx, stripBottom)
+  for (const [k, v] of longMeta) {
+    const rowTop = stripBottom
+    label(ctx, k, MARGIN, rowTop - 17)
+    const lines = metaWrap(v, CONTENT_W + 14)
+    lines.forEach((l, li) => text(ctx, l, MARGIN, rowTop - 32 - li * 12, { bold: true, size: 9.5 }))
+    stripBottom = rowTop - 32 - (lines.length - 1) * 12 - 13
+    hline(ctx, stripBottom)
+  }
+  ctx.y = stripBottom - 26
 
   // ------------------------------------------------------------------- Objet
   if (input.title?.trim()) {
     label(ctx, 'Objet', MARGIN, ctx.y)
-    const lines = wrapText(bold, sanitizePdfText(bold, input.title.trim()), 11.5, CONTENT_W)
-    lines.forEach((l, i) => text(ctx, l, MARGIN, ctx.y - 16 - i * 15, { size: 11.5, bold: true }))
-    ctx.y -= 16 + lines.length * 15 + 8
+    const lines = wrapText(bold, sanitizePdfText(bold, input.title.trim()), 12, CONTENT_W)
+    lines.forEach((l, i) => text(ctx, l, MARGIN, ctx.y - 18 - i * 16, { size: 12, bold: true }))
+    ctx.y -= 18 + (lines.length - 1) * 16 + 27
   }
 
-  // --------------------------------------------------------------- Tableau
-  ensureSpace(ctx, 60)
-  drawTableHeader(ctx)
-  const descWidth = COLS.qty - COLS.desc - 48
-  input.lines.forEach((line, index) => {
-    const descLines = wrapText(font, sanitizePdfText(font, line.description), 9.5, descWidth)
-    const extra = line.discount_percent > 0 ? 1 : 0
-    const rowHeight = descLines.length * 12.5 + extra * 11 + 14
-    ensureSpace(ctx, rowHeight, () => drawTableHeader(ctx))
-    const rowTop = ctx.y
-    descLines.forEach((l, i) => text(ctx, l, COLS.desc, rowTop - i * 12.5, { size: 9.5 }))
-    if (extra) {
-      text(ctx, `Remise ${formatVatRate(line.discount_percent)}`, COLS.desc, rowTop - descLines.length * 12.5, {
-        size: 8,
-        color: accent,
-      })
-    }
-    const qty = `${formatQuantity(line.quantity)}${line.unit ? ` ${line.unit}` : ''}`
-    text(ctx, qty, COLS.qty, rowTop, { size: 9.5, align: 'right', color: MUTED })
-    text(ctx, formatMoney(line.unit_price_ht), COLS.price, rowTop, { size: 9.5, align: 'right', color: MUTED })
-    if (!input.vatExempt) {
-      text(ctx, formatVatRate(line.vat_rate), COLS.vat, rowTop, { size: 9.5, align: 'right', color: MUTED })
-    }
-    text(ctx, formatMoney(lineTotalHt(line)), COLS.total, rowTop, { size: 9.5, align: 'right', bold: true })
-    ctx.y -= rowHeight
-    if (index < input.lines.length - 1) hline(ctx, ctx.y + 10, LINE, 0.6, MARGIN + 10, RIGHT - 10)
-  })
-  if (input.lines.length === 0) {
-    text(ctx, 'Aucune ligne.', COLS.desc, ctx.y, { size: 9, color: MUTED })
-    ctx.y -= 20
-  }
-  hline(ctx, ctx.y + 8, BORDER, 0.8)
-  ctx.y -= 10
-
-  // ------------------------------------------------- Totaux (+ règlement à gauche)
+  // ---------------------------------------- Totaux (calculés avant le tableau)
   const totalsRows: Array<[string, string]> = [['Total HT', formatMoney(input.totals.subtotalHt)]]
   if (input.vatExempt) {
     totalsRows.push(['TVA', 'Non applicable'])
@@ -513,65 +538,148 @@ export async function buildSalesDocumentPdf(input: SalesPdfInput): Promise<Uint8
   const ttcLabel =
     input.kind === 'credit_note' ? 'Montant de l’avoir TTC' : input.vatExempt ? 'Total net à payer' : 'Total TTC'
 
-  const totalsW = 232
+  const totalsW = 226
   const totalsX = RIGHT - totalsW
-  const totalsH = totalsRows.length * 17 + 12 + 40
+  const ROW = 17
+  const totalsH = totalsRows.length * ROW + 30
 
-  // Bloc règlement (factures) / conditions (devis) à gauche des totaux
-  const sideW = totalsX - MARGIN - 24
-  const sideLines: string[] = []
+  // Règlement (factures) ou conditions de paiement (devis), à gauche des totaux.
+  const sideW = totalsX - MARGIN - 36
+  const bank: Array<[string, string]> = []
+  const sideText: string[] = []
   let sideTitle: string | null = null
+  const termsInSide = input.kind === 'quote' && Boolean(input.paymentTerms?.trim())
   if (input.kind === 'invoice') {
-    if (input.iban) sideLines.push(`IBAN  ${input.iban}`)
-    if (input.bic) sideLines.push(`BIC  ${input.bic}`)
-    if (input.paymentInstructions?.trim()) sideLines.push(...input.paymentInstructions.trim().split(/\r?\n/))
-    if (sideLines.length) sideTitle = 'Règlement par virement'
-  } else if (input.kind === 'quote' && input.paymentTerms?.trim()) {
+    if (input.iban) bank.push(['IBAN', input.iban])
+    if (input.bic) bank.push(['BIC', input.bic])
+    if (input.paymentInstructions?.trim()) sideText.push(input.paymentInstructions.trim())
+    if (bank.length || sideText.length) sideTitle = 'Règlement par virement'
+  } else if (termsInSide) {
     sideTitle = 'Conditions de paiement'
-    sideLines.push(input.paymentTerms.trim())
+    sideText.push(input.paymentTerms!.trim())
   }
-  const sideWrapped = sideLines.flatMap((l) => wrapText(font, sanitizePdfText(font, l), 8.5, sideW - 28))
-  const sideH = sideTitle ? 34 + sideWrapped.length * 12 : 0
+  const sideWrapped = sideText.flatMap((l) => wrapText(font, sanitizePdfText(font, l), 8.8, sideW))
+  const sideH = sideTitle ? 17 + bank.length * 13.5 + sideWrapped.length * 12.2 : 0
+  const totalsBlockH = Math.max(totalsH, sideH) + 4
 
-  ensureSpace(ctx, Math.max(totalsH, sideH) + 10)
+  // --------------------------------------------------------------- Tableau
+  const cols = tableColumns(input.vatExempt)
+  ensureSpace(ctx, 70)
+  drawTableHeader(ctx, cols)
+  const LEAD = 13
+  let tableBottom = ctx.y + 18
+  input.lines.forEach((line, index) => {
+    const descLines = wrapText(font, sanitizePdfText(font, line.description), 9.5, cols.descW)
+    const hasDiscount = line.discount_percent > 0
+    const qtyNum = formatQuantity(line.quantity)
+    const unit = line.unit?.trim()
+    const qtyFull = unit ? `${qtyNum} ${unit}` : qtyNum
+    const qtyLines = unit && measure(ctx, qtyFull, 9.5) > cols.qtyW ? [qtyNum, unit] : [qtyFull]
+    const leftH = (descLines.length - 1) * LEAD + (hasDiscount ? 12 : 0)
+    const body = Math.max(leftH, (qtyLines.length - 1) * 12)
+    // La dernière ligne reste avec les totaux : jamais de totaux seuls en haut d'une page.
+    const isLast = index === input.lines.length - 1
+    ensureSpace(ctx, body + 14 + (isLast ? 22 + totalsBlockH : 0), () => drawTableHeader(ctx, cols))
+    const y = ctx.y
+    descLines.forEach((l, i) => text(ctx, l, cols.desc, y - i * LEAD, { size: 9.5 }))
+    if (hasDiscount) {
+      text(ctx, `Remise ${formatVatRate(line.discount_percent)} appliquée`, cols.desc, y - (descLines.length - 1) * LEAD - 12, {
+        size: 8,
+        color: TEXT2,
+      })
+    }
+    qtyLines.forEach((q, i) => text(ctx, q, cols.qty, y - i * 12, { size: 9.5, align: 'right', color: TEXT2 }))
+    text(ctx, formatMoney(line.unit_price_ht), cols.price, y, { size: 9.5, align: 'right', color: TEXT2 })
+    if (cols.vat !== null) {
+      text(ctx, formatVatRate(line.vat_rate), cols.vat, y, { size: 9.5, align: 'right', color: TEXT2 })
+    }
+    text(ctx, formatMoney(lineTotalHt(line)), cols.total, y, { size: 9.5, align: 'right' })
+    const sep = y - body - 11
+    hline(ctx, sep)
+    tableBottom = sep
+    ctx.y = sep - 18
+  })
+  if (input.lines.length === 0) {
+    text(ctx, 'Aucune ligne.', cols.desc, ctx.y, { size: 9, color: TEXT2 })
+    tableBottom = ctx.y - 11
+    hline(ctx, tableBottom)
+  }
+  ctx.y = tableBottom - 22
+
+  // ------------------------------------------------- Totaux (+ règlement à gauche)
+  ensureSpace(ctx, totalsBlockH)
   const blockTop = ctx.y
 
   if (sideTitle) {
-    roundedRect(ctx, MARGIN, blockTop - sideH, sideW, sideH, 8, { color: ctx.tint })
-    label(ctx, sideTitle, MARGIN + 14, blockTop - 16, { color: accent })
-    sideWrapped.forEach((l, i) => text(ctx, l, MARGIN + 14, blockTop - 31 - i * 12, { size: 8.5 }))
-  }
-
-  let ty = blockTop - 10
-  for (const [k, v] of totalsRows) {
-    text(ctx, k, totalsX + 12, ty, { size: 8.8, color: MUTED })
-    text(ctx, v, RIGHT - 12, ty, { size: 9.2, align: 'right' })
-    ty -= 17
-  }
-  ty -= 4
-  roundedRect(ctx, totalsX, ty - 26, totalsW, 34, 8, { color: accent })
-  text(ctx, ttcLabel, totalsX + 12, ty - 13, { bold: true, size: 9.5, color: WHITE })
-  text(ctx, formatMoney(input.totals.totalTtc), RIGHT - 12, ty - 14, { bold: true, size: 13, color: WHITE, align: 'right' })
-  ty -= 34
-
-  ctx.y = Math.min(ty, blockTop - sideH) - 20
-
-  // ---------------------------------------------------------------- Notes
-  const section = (heading: string, body: string, size = 8.5, color: RGB = INK) => {
-    const lines = wrapText(font, sanitizePdfText(font, body), size, CONTENT_W)
-    ensureSpace(ctx, lines.length * (size + 3.5) + 20)
-    label(ctx, heading, MARGIN, ctx.y)
-    ctx.y -= 14
-    for (const l of lines) {
-      text(ctx, l, MARGIN, ctx.y, { size, color })
-      ctx.y -= size + 3.5
+    label(ctx, sideTitle, MARGIN, blockTop)
+    let sy = blockTop - 17
+    for (const [k, v] of bank) {
+      text(ctx, k, MARGIN, sy, { size: 8, bold: true, color: TEXT2 })
+      text(ctx, v, MARGIN + 30, sy, { size: 9 })
+      sy -= 13.5
     }
-    ctx.y -= 10
+    if (bank.length && sideWrapped.length) sy -= 2
+    for (const l of sideWrapped) {
+      text(ctx, l, MARGIN, sy, { size: 8.8, color: TEXT2 })
+      sy -= 12.2
+    }
   }
 
-  if (input.notes?.trim()) section('Notes', input.notes.trim(), 9)
+  let ty = blockTop
+  for (const [k, v] of totalsRows) {
+    text(ctx, k, totalsX, ty, { size: 9, color: TEXT2 })
+    text(ctx, v, RIGHT, ty, { size: 9.5, align: 'right' })
+    ty -= ROW
+  }
+  const ruleY = ty + ROW - 9
+  hline(ctx, ruleY, INK, 0.75, totalsX, RIGHT)
+  const totalY = ruleY - 21
+  text(ctx, ttcLabel, totalsX, totalY, { bold: true, size: 10.5 })
+  text(ctx, formatMoney(input.totals.totalTtc), RIGHT, totalY - 0.5, {
+    bold: true,
+    size: 15,
+    color: ctx.accentText,
+    align: 'right',
+  })
 
-  // ------------------------------------------------------- Mentions légales
+  ctx.y = Math.min(totalY - 8, blockTop - sideH) - 26
+
+  // ------------------------------------------ Notes, mentions légales, accord
+  const isQuote = input.kind === 'quote'
+  const SIGN_W = 236
+  const SIGN_H = 86
+  // Devis : le « Bon pour accord » se place à droite, les notes et mentions à gauche.
+  const textW = isQuote ? CONTENT_W - SIGN_W - 28 : CONTENT_W
+  const section = (heading: string, body: string, size: number, color: RGB, leading: number) => {
+    const lines = wrapText(font, sanitizePdfText(font, body), size, textW)
+    ensureSpace(ctx, 15 + Math.min(lines.length, 3) * leading)
+    label(ctx, heading, MARGIN, ctx.y)
+    ctx.y -= 15
+    for (const l of lines) {
+      ensureSpace(ctx, leading)
+      text(ctx, l, MARGIN, ctx.y, { size, color })
+      ctx.y -= leading
+    }
+    ctx.y -= 12
+  }
+
+  let signBottom: { page: PDFPage; y: number } | null = null
+  if (isQuote) {
+    ensureSpace(ctx, SIGN_H)
+    const x = RIGHT - SIGN_W
+    const boxTop = ctx.y + 8
+    roundedRect(ctx, x, boxTop - SIGN_H, SIGN_W, SIGN_H, 4, { borderColor: FRAME, borderWidth: 0.75 })
+    text(ctx, 'Bon pour accord', x + 14, boxTop - 20, { bold: true, size: 9.5 })
+    const signatory =
+      joinParts([input.client?.first_name, input.client?.last_name]) || input.client?.company_name?.trim() || ''
+    if (signatory) text(ctx, signatory, x + 14, boxTop - 33, { size: 8.5, color: TEXT2 })
+    text(ctx, 'Date, signature et mention « Lu et approuvé »', x + 14, boxTop - SIGN_H + 13, { size: 7.4, color: MUTED })
+    signBottom = { page: ctx.page, y: boxTop - SIGN_H - 12 }
+  }
+
+  if (input.notes?.trim()) section('Notes', input.notes.trim(), 9, INK, 13)
+
+  const terms = input.paymentTerms?.trim()
   const mentions = buildLegalMentions({
     kind: input.kind,
     vatExempt: input.vatExempt,
@@ -582,27 +690,10 @@ export async function buildSalesDocumentPdf(input: SalesPdfInput): Promise<Uint8
     latePenaltyRate: input.latePenaltyRate,
     clientIsBusiness: isBusinessParty(input.client),
     sourceNumber: input.sourceNumber,
-  })
-  if (mentions.length) section('Conditions et mentions légales', mentions.join('\n'), 7.6, MUTED)
-  if (input.footerNote?.trim()) section('Informations', input.footerNote.trim(), 7.6, MUTED)
-
-  // ------------------------------------------------------- Bon pour accord
-  if (input.kind === 'quote') {
-    const w = 250
-    const x = RIGHT - w
-    const h = 64
-    ensureSpace(ctx, h)
-    roundedRect(ctx, x, ctx.y - h, w, h, 8, { borderColor: BORDER, borderWidth: 0.8, color: WHITE })
-    text(ctx, 'Bon pour accord', x + 14, ctx.y - 18, { bold: true, size: 9.5 })
-    text(ctx, 'Date, signature et mention « Lu et approuvé »', x + 14, ctx.y - 31, { size: 7.5, color: MUTED })
-    const lx = MARGIN
-    text(ctx, 'Pour accord, le client', lx, ctx.y - 18, { size: 8, color: MUTED })
-    text(ctx, joinParts([input.client?.first_name, input.client?.last_name]) || input.client?.company_name || '', lx, ctx.y - 31, {
-      size: 9,
-      bold: true,
-    })
-    ctx.y -= h + 18
-  }
+  }).filter((m) => !(termsInSide && m === terms))
+  if (mentions.length) section('Conditions et mentions légales', mentions.join('\n'), 7.8, TEXT2, 11)
+  if (input.footerNote?.trim()) section('Informations', input.footerNote.trim(), 7.8, TEXT2, 11)
+  if (signBottom && signBottom.page === ctx.page) ctx.y = Math.min(ctx.y, signBottom.y)
 
   // ------------------------------------------------- Pied de page (chaque page)
   const pages = doc.getPages()
@@ -613,11 +704,11 @@ export async function buildSalesDocumentPdf(input: SalesPdfInput): Promise<Uint8
   )
   pages.forEach((page, i) => {
     ctx.page = page
-    hline(ctx, MARGIN + 22, LINE, 0.6)
+    hline(ctx, 52)
     const footerLines = wrapText(font, sanitizePdfText(font, legal), 7, CONTENT_W - 70)
-    footerLines.slice(0, 2).forEach((l, idx) => text(ctx, l, MARGIN, MARGIN + 9 - idx * 9, { size: 7, color: FAINT }))
-    if (contact && footerLines.length < 2) text(ctx, contact, MARGIN, MARGIN, { size: 7, color: FAINT })
-    text(ctx, `Page ${i + 1}/${pages.length}`, RIGHT, MARGIN + 9, { size: 7, color: FAINT, align: 'right' })
+    footerLines.slice(0, 2).forEach((l, idx) => text(ctx, l, MARGIN, 40 - idx * 9, { size: 7, color: MUTED }))
+    if (contact && footerLines.length < 2) text(ctx, contact, MARGIN, 31, { size: 7, color: MUTED })
+    text(ctx, `Page ${i + 1}/${pages.length}`, RIGHT, 40, { size: 7, color: MUTED, align: 'right' })
   })
 
   return doc.save()

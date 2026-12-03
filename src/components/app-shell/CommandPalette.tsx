@@ -160,11 +160,11 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-[100]">
       <button
         type="button"
-        className="absolute inset-0 bg-[rgba(13,15,20,0.55)]"
+        className="modal-backdrop absolute inset-0"
         aria-label="Fermer la palette"
         onClick={onClose}
       />
-      <div className="relative mx-auto mt-0 flex h-dvh w-full max-w-none flex-col overflow-hidden bg-[var(--white)] shadow-2xl sm:mt-[12vh] sm:h-auto sm:max-h-[min(80dvh,40rem)] sm:w-[min(100%-1.5rem,32rem)] sm:rounded-[var(--radius-md)] sm:border sm:border-[var(--border)]">
+      <div className="modal-panel relative mx-auto mt-0 flex h-dvh w-full max-w-none flex-col overflow-hidden bg-[var(--white)] sm:mt-[12vh] sm:h-auto sm:max-h-[min(80dvh,40rem)] sm:w-[min(100%-1.5rem,32rem)] sm:rounded-[var(--radius-md)] sm:border sm:border-[var(--border)]">
         <Command
           label="Palette de commandes"
           shouldFilter={false}
@@ -189,7 +189,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             >
               ×
             </button>
-            <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 font-body text-[10px] text-[var(--ink-muted)] sm:inline">
+            <kbd className="hidden rounded border border-[var(--border)] px-1.5 py-0.5 font-body text-xs text-[var(--ink-muted)] sm:inline">
               esc
             </kbd>
           </div>
@@ -209,7 +209,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             {actionVisible ? (
               <Command.Group
                 heading="Actions"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
               >
                 <Command.Item
                   value={commandItemValue('action', NEW_PROJECT_NAV.id)}
@@ -225,7 +225,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             {navItems.length > 0 ? (
               <Command.Group
                 heading="Navigation"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
               >
                 {navItems.map((item) => (
                   <Command.Item
@@ -244,7 +244,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             {visibleProjects.length > 0 ? (
               <Command.Group
                 heading="Projets"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
               >
                 {visibleProjects.map((project) => {
                   const label = project.name?.trim() || project.client_name || 'Projet'
@@ -271,7 +271,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             {visibleRecents.length > 0 ? (
               <Command.Group
                 heading="Projets récents"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
               >
                 {visibleRecents.map((project) => (
                   <Command.Item
@@ -290,7 +290,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             {visibleClients.length > 0 ? (
               <Command.Group
                 heading="Clients"
-                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-[10px] [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
               >
                 {visibleClients.map((client) => {
                   const name =

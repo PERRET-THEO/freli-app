@@ -60,7 +60,7 @@ export function ContractFinalizeStep({
 
       {contextStale && !generatedToken && !contractFinalized ? (
         <div className="mt-4 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-4 py-3">
-          <p className="text-sm font-body text-[var(--amber)]">
+          <p className="text-sm font-body text-[var(--amber-ink)]">
             La checklist ou le brief a changé depuis la dernière génération. Régénérez le
             contrat pour intégrer ces éléments.
           </p>
@@ -101,7 +101,7 @@ export function ContractFinalizeStep({
                   className="flex min-w-0 items-center justify-between gap-2 text-sm font-body text-[var(--ink-soft)]"
                 >
                   <span className="min-w-0 break-words">{item.label}</span>
-                  <span className="shrink-0 rounded-full bg-[var(--surface-warm)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-muted)]">
+                  <span className="shrink-0 rounded-full bg-[var(--surface-warm)] px-2 py-0.5 text-xs font-medium text-[var(--ink-muted)]">
                     {CHECKLIST_TYPE_LABELS[item.type]}
                   </span>
                 </li>
@@ -167,12 +167,12 @@ export function ContractFinalizeStep({
       )}
 
       {contractFinalized ? (
-        <p className="mt-3 text-sm font-body text-[var(--mint)]">
+        <p className="mt-3 text-sm font-body text-[var(--mint-ink)]">
           Contrat finalisé — invitation envoyée au client.
         </p>
       ) : null}
 
-      {error ? <p className="mt-3 text-sm font-body text-[var(--amber)]">{error}</p> : null}
+      {error ? <p className="mt-3 text-sm font-body text-[var(--danger)]">{error}</p> : null}
       {loadingMessage ? (
         <p className="mt-3 text-sm font-body text-[var(--ink-muted)]">{loadingMessage}</p>
       ) : null}

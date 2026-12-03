@@ -431,7 +431,7 @@ export function Templates() {
 
         {tab === 'contracts' ? (
         <div className="space-y-4">
-        {error ? <p className="text-sm font-body text-[var(--amber)]">{error}</p> : null}
+        {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
 
         <TemplateIntroCard
           title="Contrats à faire signer"
@@ -468,8 +468,8 @@ export function Templates() {
         ) : null}
 
       {showModal ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/40 px-4 py-6">
-          <Card className="w-full max-w-lg">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
+          <Card className="modal-panel w-full max-w-lg">
             <h2 className="font-display text-2xl font-bold text-[var(--ink)]">Ajouter un contrat</h2>
             <form className="mt-4 space-y-4" onSubmit={handleCreate}>
               <Input placeholder="Nom du contrat" value={name} onChange={(event) => setName(event.target.value)} required />
@@ -484,7 +484,7 @@ export function Templates() {
                 <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
                 Définir comme contrat par défaut
               </label>
-              {error ? <p className="text-sm font-body text-[var(--amber)]">{error}</p> : null}
+              {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" disabled={loading}>{loading ? 'Création…' : 'Créer le contrat'}</Button>
                 <Button type="button" variant="secondary" onClick={closeModal}>Annuler</Button>
@@ -495,8 +495,8 @@ export function Templates() {
       ) : null}
 
       {editingTemplate ? (
-        <div className="fixed inset-0 z-50 flex items-stretch justify-center bg-[var(--ink)]/40 p-0 sm:items-center sm:p-4 sm:py-6">
-          <Card className="flex h-dvh w-full max-w-3xl flex-col overflow-y-auto rounded-none sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-[var(--radius-lg)]">
+        <div className="modal-backdrop fixed inset-0 z-50 flex items-stretch justify-center p-0 sm:items-center sm:p-4 sm:py-6">
+          <Card className="modal-panel flex h-dvh w-full max-w-3xl flex-col overflow-y-auto rounded-none sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-[var(--radius-lg)]">
             <h2 className="pt-safe font-display text-xl font-bold text-[var(--ink)] sm:pt-0 sm:text-2xl">
               Position de la signature — {editingTemplate.name}
             </h2>

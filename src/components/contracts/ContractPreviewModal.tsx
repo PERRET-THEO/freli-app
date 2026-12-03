@@ -18,12 +18,12 @@ export function ContractPreviewModal({ html, title = 'Aperçu du contrat', onClo
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--ink)]/50 p-3 sm:p-6"
+      className="modal-backdrop fixed inset-0 z-50 flex flex-col p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] shadow-xl">
+      <div className="modal-panel mx-auto flex w-full max-w-5xl flex-1 flex-col overflow-hidden rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)]">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
           <p className="font-display text-base font-semibold text-[var(--ink)]">{title}</p>
           <div className="flex gap-2">

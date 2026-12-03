@@ -25,7 +25,7 @@ type ContractSectionAccordionProps = {
 
 function LegalReviewBanner() {
   return (
-    <p className="mt-2 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-3 py-2 text-xs font-body font-medium text-[var(--amber)]">
+    <p className="mt-2 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-3 py-2 text-xs font-body font-medium text-[var(--amber-ink)]">
       Clause rédigée par l&apos;IA — à valider avant envoi.
     </p>
   )
@@ -70,16 +70,16 @@ export function ContractSectionAccordion({
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-semibold text-[var(--ink)]">{section.heading}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <span className="rounded-full bg-[var(--white)] px-2 py-0.5 text-[10px] font-body text-[var(--ink-muted)] ring-1 ring-[var(--border)]">
+            <span className="rounded-full bg-[var(--white)] px-2 py-0.5 text-xs font-body text-[var(--ink-muted)] ring-1 ring-[var(--border)]">
               {originLabel}
             </span>
             {isEdited ? (
-              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-body font-medium text-[var(--accent)]">
+              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-body font-medium text-[var(--accent)]">
                 Modifié par vous
               </span>
             ) : null}
             {section.needs_legal_review ? (
-              <span className="rounded-full bg-[var(--amber-soft)] px-2 py-0.5 text-[10px] font-body font-medium text-[var(--amber)]">
+              <span className="rounded-full bg-[var(--amber-soft)] px-2 py-0.5 text-xs font-body font-medium text-[var(--amber-ink)]">
                 À valider
               </span>
             ) : null}
@@ -138,7 +138,7 @@ export function ContractSectionAccordion({
                 <button
                   type="button"
                   onClick={onRemove}
-                  className="min-h-11 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-body text-[#EF4444] transition hover:bg-[#FEF2F2]"
+                  className="min-h-11 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-body text-[var(--danger)] transition hover:bg-[var(--danger-soft)]"
                 >
                   Supprimer
                 </button>

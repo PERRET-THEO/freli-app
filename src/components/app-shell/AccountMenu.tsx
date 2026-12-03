@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronUp, LogOut, Moon, Settings2, Sun } from 'lucide-react'
+import { ChevronUp, LogOut, Moon, Settings, Sun } from 'lucide-react'
 import { useAgencySession } from '../../contexts/AgencyContext'
 import { supabase } from '../../lib/supabase'
 import { useAppChrome } from './appChromeContext'
@@ -44,38 +44,39 @@ export function AccountMenu() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title={collapsed ? agencyName : undefined}
+        aria-label={collapsed ? `Compte : ${agencyName}` : undefined}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`flex w-full items-center gap-2.5 rounded-[var(--radius-sm)] border border-[var(--nav-border)] bg-[var(--nav-account-bg)] text-left outline-none transition hover:bg-[var(--nav-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--nav-ring-offset)] ${
-          collapsed ? 'justify-center p-2' : 'px-2.5 py-2'
-        }`}
+        // Avatar (28 px) centré sur le rail de 52 px, réduit ou ouvert : padding fixe.
+        className="flex w-full items-center gap-2.5 overflow-hidden rounded-[var(--radius-sm)] border border-[var(--nav-border)] bg-[var(--nav-account-bg)] py-2 pl-[3px] pr-2.5 text-left outline-none transition hover:bg-[var(--nav-hover)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--nav-ring-offset)]"
       >
         {agencyLogoUrl ? (
-          <img src={agencyLogoUrl} alt="" className="h-7 w-7 shrink-0 rounded object-cover" />
+          <img src={agencyLogoUrl} alt="" className="h-7 w-7 max-w-none shrink-0 rounded object-cover" />
         ) : (
-          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--accent)] font-display text-[10px] font-bold text-[var(--white)]">
+          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-[var(--accent)] font-display text-xs font-bold text-[var(--white)]">
             {initials}
           </div>
         )}
-        {!collapsed ? (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-body text-[13px] font-medium text-[var(--nav-fg-strong)]">
-                {agencyName}
-              </span>
-              <span className="mt-0.5 block truncate font-body text-xs text-[var(--nav-fg-muted)]">
-                {email ?? '—'}
-              </span>
+        <span
+          className={`flex min-w-0 flex-1 items-center gap-2.5 whitespace-nowrap transition-opacity duration-100 ${
+            collapsed ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-body text-[13px] font-medium text-[var(--nav-fg-strong)]">
+              {agencyName}
             </span>
-            <ChevronUp
-              size={16}
-              strokeWidth={1.75}
-              className={`shrink-0 text-[var(--nav-fg-muted)] transition ${open ? '' : 'rotate-180'}`}
-              aria-hidden
-            />
-          </>
-        ) : null}
+            <span className="mt-0.5 block truncate font-body text-xs text-[var(--nav-fg-muted)]">
+              {email ?? '—'}
+            </span>
+          </span>
+          <ChevronUp
+            size={16}
+            strokeWidth={1.75}
+            className={`shrink-0 text-[var(--nav-fg-muted)] transition ${open ? '' : 'rotate-180'}`}
+            aria-hidden
+          />
+        </span>
       </button>
 
       {open ? (
@@ -93,7 +94,7 @@ export function AccountMenu() {
             onClick={() => setOpen(false)}
             className="flex items-center gap-2 px-3 py-2 font-body text-sm text-[var(--nav-fg)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg-strong)]"
           >
-            <NavIcon icon={Settings2} size="sm" />
+            <NavIcon icon={Settings} size="sm" />
             Paramètres
           </Link>
           <button

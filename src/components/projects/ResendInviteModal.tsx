@@ -35,12 +35,12 @@ export function ResendInviteModal({
   }, [error])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--ink)]/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop p-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="resend-invite-title"
-        className="w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-5 shadow-lg"
+        className="modal-panel w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-5"
       >
         <h2
           id="resend-invite-title"
@@ -79,7 +79,7 @@ export function ResendInviteModal({
               <p
                 id="resend-invite-error"
                 role="alert"
-                className="mt-2 text-xs font-body text-[var(--amber)]"
+                className="mt-2 text-xs font-body text-[var(--amber-ink)]"
               >
                 {error}
               </p>
@@ -95,7 +95,7 @@ export function ResendInviteModal({
               Modifier l&apos;email du client
             </button>
             {error ? (
-              <p role="alert" className="mt-2 text-xs font-body text-[var(--amber)]">
+              <p role="alert" className="mt-2 text-xs font-body text-[var(--danger)]">
                 {error}
               </p>
             ) : null}

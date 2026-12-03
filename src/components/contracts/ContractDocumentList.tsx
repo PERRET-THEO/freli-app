@@ -40,7 +40,7 @@ export function ContractDocumentList({
             }`}
           >
             <p className="max-w-[12rem] truncate text-sm font-body font-medium text-[var(--ink)]">{title}</p>
-            <p className="text-[10px] font-body text-[var(--ink-muted)]">
+            <p className="text-xs font-body text-[var(--ink-muted)]">
               {statusLabel(doc.status)} · {date}
             </p>
           </button>

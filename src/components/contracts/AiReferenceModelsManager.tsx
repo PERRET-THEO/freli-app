@@ -143,7 +143,7 @@ export function AiReferenceModelsManager({ agencyId }: AiReferenceModelsManagerP
         </Button>
       </TemplateIntroCard>
 
-      {errorMsg ? <p className="text-sm font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {errorMsg ? <p className="text-sm font-body text-[var(--danger)]">{errorMsg}</p> : null}
 
       {models.length === 0 ? (
         <TemplateEmptyState
@@ -175,7 +175,7 @@ export function AiReferenceModelsManager({ agencyId }: AiReferenceModelsManagerP
                 <span
                   className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-body font-medium ${
                     model.structure_summary
-                      ? 'bg-[var(--mint-soft)] text-[var(--mint)]'
+                      ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
                       : 'bg-[var(--surface-warm)] text-[var(--ink-muted)]'
                   }`}
                 >

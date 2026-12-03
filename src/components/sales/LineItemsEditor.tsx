@@ -21,7 +21,7 @@ type LineItemsEditorProps = {
 const fieldCls =
   'w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-2.5 py-2 font-body text-sm text-[var(--ink)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] disabled:bg-[var(--surface)] disabled:text-[var(--ink-soft)]'
 
-const labelCls = 'mb-1 block text-[11px] font-body font-medium text-[var(--ink-muted)]'
+const labelCls = 'mb-1 block text-xs font-body font-medium text-[var(--ink-muted)]'
 
 export function LineItemsEditor({
   lines,
@@ -192,7 +192,7 @@ export function LineItemsEditor({
                   />
                 </div>
                 <div className="col-span-2 flex items-end justify-between gap-2 sm:col-span-1 sm:flex-col sm:items-end sm:justify-end">
-                  <span className="text-[11px] font-body font-medium text-[var(--ink-muted)]">Total HT</span>
+                  <span className="text-xs font-body font-medium text-[var(--ink-muted)]">Total HT</span>
                   <span
                     className="pb-2 font-body text-sm font-semibold tabular-nums text-[var(--ink)]"
                     data-testid="line-total"

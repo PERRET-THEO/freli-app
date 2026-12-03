@@ -75,7 +75,7 @@ export function SalesDocumentReadOnly({ document: doc, lines, projectName, sourc
       <section className={sectionCls} aria-label="Prestations">
         <h2 className="font-display text-base font-semibold text-[var(--ink)]">Prestations</h2>
         <table className="mt-3 hidden w-full text-left text-sm font-body sm:table">
-          <thead className="border-b border-[var(--border)] text-[11px] uppercase tracking-wide text-[var(--ink-muted)]">
+          <thead className="border-b border-[var(--border)] text-xs uppercase tracking-wide text-[var(--ink-muted)]">
             <tr>
               <th className="pb-2 font-semibold">Désignation</th>
               <th className="pb-2 text-right font-semibold">Qté</th>

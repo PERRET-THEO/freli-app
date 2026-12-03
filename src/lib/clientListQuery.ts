@@ -150,19 +150,19 @@ export function attentionBadgeClassName(status: ClientListAttentionStatus): stri
   const normalized =
     status === 'none' ? null : normalizeAgencyProjectStatus(status)
   if (!normalized) {
-    return 'bg-[var(--status-waiting-soft)] text-[var(--status-waiting)]'
+    return 'bg-[var(--status-waiting-soft)] text-[var(--status-waiting-fg)]'
   }
   const token = statusColorToken(normalized)
   switch (token) {
     case 'action':
-      return 'bg-[var(--status-action-soft)] text-[var(--status-action)]'
+      return 'bg-[var(--status-action-soft)] text-[var(--status-action-fg)]'
     case 'stalled':
       return 'bg-[var(--status-blocked-soft)] text-[var(--status-blocked)]'
     case 'done':
-      return 'bg-[var(--status-done-soft)] text-[var(--status-done)]'
+      return 'bg-[var(--status-done-soft)] text-[var(--status-done-fg)]'
     case 'info':
       return 'bg-[var(--status-info-soft)] text-[var(--status-info)]'
     default:
-      return 'bg-[var(--status-waiting-soft)] text-[var(--status-waiting)]'
+      return 'bg-[var(--status-waiting-soft)] text-[var(--status-waiting-fg)]'
   }
 }

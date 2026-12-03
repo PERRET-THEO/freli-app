@@ -72,7 +72,7 @@ export function ClientProjectRow({ project, now }: ClientProjectRowProps) {
 
         {bottleneck && project.status !== 'completed' ? (
           <p
-            className={`mt-2 text-[11px] font-body ${
+            className={`mt-2 text-xs font-body ${
               stale ? 'font-semibold text-[var(--status-blocked)]' : 'text-[var(--ink-muted)]'
             }`}
           >

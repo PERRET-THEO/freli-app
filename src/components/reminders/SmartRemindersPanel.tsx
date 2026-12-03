@@ -97,7 +97,7 @@ function DraftCard({
           Ignorer
         </Button>
       </div>
-      {errorMsg ? <p className="mt-2 text-xs font-body text-[var(--amber)]">{errorMsg}</p> : null}
+      {errorMsg ? <p className="mt-2 text-xs font-body text-[var(--danger)]">{errorMsg}</p> : null}
     </div>
   )
 }
@@ -249,7 +249,7 @@ export function SmartRemindersPanel({
         </p>
       ) : null}
       {showStaleBanner ? (
-        <p className="mt-4 text-sm font-body text-[var(--amber)]" role="status">
+        <p className="mt-4 text-sm font-body text-[var(--amber-ink)]" role="status">
           Brouillon indisponible — régénérer.
         </p>
       ) : null}
@@ -284,7 +284,7 @@ export function SmartRemindersPanel({
             </p>
           ) : null}
           {generateError ? (
-            <p className="mt-2 text-xs font-body text-[var(--amber)]">{generateError}</p>
+            <p className="mt-2 text-xs font-body text-[var(--danger)]">{generateError}</p>
           ) : null}
         </div>
       )}

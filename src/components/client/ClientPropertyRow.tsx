@@ -197,8 +197,8 @@ export function ClientPropertyRow({
           </p>
           {statusLabel && status !== 'idle' ? (
             <p
-              className={`mt-0.5 text-[11px] font-body ${
-                status === 'error' ? 'text-[#EF4444]' : 'text-[var(--ink-muted)]'
+              className={`mt-0.5 text-xs font-body ${
+                status === 'error' ? 'text-[var(--danger)]' : 'text-[var(--ink-muted)]'
               }`}
             >
               {statusLabel}
