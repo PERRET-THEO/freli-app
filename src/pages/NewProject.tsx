@@ -428,6 +428,7 @@ export function NewProject() {
     setConflictDecision({ resolution: 'attach', client: emailConflict, changes })
     setEmailConflict(null)
     setClientMode('existing')
+    setError(null)
   }
 
   const handleConflictUpdate = () => {
@@ -438,6 +439,7 @@ export function NewProject() {
     setConflictDecision({ resolution: 'update', client: emailConflict, changes })
     setEmailConflict(null)
     setFieldsReadOnly(false)
+    setError(null)
   }
 
   const handleConflictCancel = () => {
@@ -446,6 +448,7 @@ export function NewProject() {
     setClientEmail('')
     setClientResolution(null)
     setSelectedClientId(null)
+    setError(null)
   }
 
   const handleConflictChangeDecision = () => {
@@ -1103,18 +1106,24 @@ export function NewProject() {
             <p className="mt-4 break-all rounded-[var(--radius-sm)] bg-[var(--surface-warm)] p-3 text-left text-sm font-body text-[var(--ink)]">
               {onboardingLink}
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Button onClick={handleCopy}>{copySuccess ? 'Copie effectuée' : 'Copier le lien'}</Button>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:justify-center">
+              <Button className="w-full whitespace-nowrap sm:w-auto" onClick={handleCopy}>
+                {copySuccess ? 'Copie effectuée' : 'Copier le lien'}
+              </Button>
               {selectedClientId ? (
                 <Link to={`/dashboard/client/${selectedClientId}`} className="w-full sm:w-auto">
-                  <Button variant="secondary" className="w-full">Retour à la fiche client</Button>
+                  <Button variant="secondary" className="w-full whitespace-nowrap">Retour à la fiche client</Button>
                 </Link>
               ) : (
                 <Link to="/dashboard" className="w-full sm:w-auto">
-                  <Button variant="secondary" className="w-full">Retour au dashboard</Button>
+                  <Button variant="secondary" className="w-full whitespace-nowrap">Retour au dashboard</Button>
                 </Link>
               )}
-              <Button className="w-full" variant="secondary" onClick={() => navigate(`/p/${generatedToken}`)}>
+              <Button
+                className="w-full whitespace-nowrap sm:w-auto"
+                variant="secondary"
+                onClick={() => navigate(`/p/${generatedToken}`)}
+              >
                 Ouvrir le portail
               </Button>
             </div>

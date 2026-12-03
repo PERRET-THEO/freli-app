@@ -42,3 +42,13 @@ export function pushRecentProject(id: string, name: string): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   window.dispatchEvent(new Event('freli:recents-updated'))
 }
+
+/** Retire un projet supprimé (ou introuvable) de la liste « Récents ». */
+export function removeRecentProject(id: string): void {
+  if (typeof localStorage === 'undefined' || !id) return
+  const current = readRaw()
+  const next = current.filter((item) => item.id !== id)
+  if (next.length === current.length) return
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  window.dispatchEvent(new Event('freli:recents-updated'))
+}

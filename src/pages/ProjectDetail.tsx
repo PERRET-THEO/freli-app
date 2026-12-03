@@ -62,7 +62,7 @@ import {
   isReminderCapReached,
   lastClientActivityAnchor,
 } from '../lib/reminderCap'
-import { pushRecentProject } from '../lib/recentProjects'
+import { pushRecentProject, removeRecentProject } from '../lib/recentProjects'
 import { fetchProjectSignatureProofs, type SignatureProof } from '../lib/signatureProof'
 import { fetchProjectSmartReminders, type SmartReminderRecord } from '../lib/smartReminders'
 import { fetchProjectExtractions, type ExtractionRecord } from '../lib/documentExtraction'
@@ -77,6 +77,7 @@ import {
 import { useAgencySession } from '../contexts/AgencyContext'
 import { ProjectSalesDocumentsSection } from '../components/sales/ProjectSalesDocumentsSection'
 import { deleteProject } from '../lib/deleteProject'
+import { DeleteProjectModal } from '../components/projects/DeleteProjectModal'
 import { supabase } from '../lib/supabase'
 
 type ClientJoin = {
@@ -293,6 +294,8 @@ export function ProjectDetail() {
     ])
 
     if (projectError || !projectData) {
+      // Projet supprimé (ici ou sur un autre appareil) : il ne doit plus apparaître dans « Récents ».
+      if (!projectError) removeRecentProject(id)
       setError('Projet introuvable.')
       setLoading(false)
       return
@@ -723,6 +726,7 @@ export function ProjectDetail() {
       setDeleteError(result.message)
       return
     }
+    removeRecentProject(id)
     navigate('/dashboard', { replace: true })
   }
 
@@ -1378,35 +1382,13 @@ export function ProjectDetail() {
       )}
 
       {showDeleteModal && project && (
-        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
-          <Card className="modal-panel w-full max-w-md">
-            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Supprimer ce projet ?</h2>
-            <p className="mt-3 text-sm font-body text-[var(--ink-muted)]">
-              Le projet de <strong>{project.client_name}</strong> sera définitivement supprimé ainsi que tous ses documents et étapes.
-            </p>
-            {deleteError ? (
-              <p
-                role="alert"
-                className="mt-4 rounded-[var(--radius-sm)] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-body text-[var(--danger)]"
-              >
-                {deleteError}
-              </p>
-            ) : null}
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Button variant="secondary" onClick={closeDeleteModal} disabled={deleteLoading}>
-                Annuler
-              </Button>
-              <button
-                type="button"
-                disabled={deleteLoading}
-                onClick={handleDelete}
-                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-5 py-2.5 text-sm font-body font-medium text-white transition hover:bg-[var(--danger-hover)] disabled:opacity-50"
-              >
-                {deleteLoading ? 'Suppression...' : 'Supprimer'}
-              </button>
-            </div>
-          </Card>
-        </div>
+        <DeleteProjectModal
+          projectName={project.name?.trim() || project.client_name}
+          loading={deleteLoading}
+          error={deleteError}
+          onCancel={closeDeleteModal}
+          onConfirm={() => void handleDelete()}
+        />
       )}
 
       {showResendInviteModal && project ? (

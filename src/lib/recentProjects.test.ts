@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { getRecentProjects, pushRecentProject } from '../lib/recentProjects'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { getRecentProjects, pushRecentProject, removeRecentProject } from '../lib/recentProjects'
 
 describe('recentProjects', () => {
   afterEach(() => {
@@ -23,5 +23,30 @@ describe('recentProjects', () => {
     const recents = getRecentProjects()
     expect(recents[0]).toMatchObject({ id: 'a', name: 'Alpha updated' })
     expect(recents.filter((item) => item.id === 'a')).toHaveLength(1)
+  })
+
+  it('retire un projet supprimé de la liste et prévient la barre latérale', () => {
+    pushRecentProject('a', 'Alpha')
+    pushRecentProject('b', 'Beta')
+    const listener = vi.fn()
+    window.addEventListener('freli:recents-updated', listener)
+
+    removeRecentProject('a')
+
+    window.removeEventListener('freli:recents-updated', listener)
+    expect(getRecentProjects().map((item) => item.id)).toEqual(['b'])
+    expect(listener).toHaveBeenCalledTimes(1)
+  })
+
+  it('ne fait rien pour un projet absent de la liste', () => {
+    pushRecentProject('a', 'Alpha')
+    const listener = vi.fn()
+    window.addEventListener('freli:recents-updated', listener)
+
+    removeRecentProject('inconnu')
+
+    window.removeEventListener('freli:recents-updated', listener)
+    expect(getRecentProjects().map((item) => item.id)).toEqual(['a'])
+    expect(listener).not.toHaveBeenCalled()
   })
 })

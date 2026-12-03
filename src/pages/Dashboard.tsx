@@ -22,8 +22,10 @@ import {
   type AttentionView,
 } from '../lib/projectAttention'
 import { deleteProject } from '../lib/deleteProject'
+import { removeRecentProject } from '../lib/recentProjects'
+import { DeleteProjectModal } from '../components/projects/DeleteProjectModal'
 import { supabase } from '../lib/supabase'
-import { Button, Card, Input } from '../components/ui'
+import { Button, Input } from '../components/ui'
 
 const RESULTS_ID = 'dashboard-project-results'
 
@@ -82,6 +84,7 @@ export function Dashboard() {
       return
     }
     removeProject(deletingProject.id)
+    removeRecentProject(deletingProject.id)
     setDeletingProject(null)
     showToast('Projet supprimé')
   }
@@ -344,40 +347,13 @@ export function Dashboard() {
       </div>
 
       {deletingProject && (
-        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
-          <Card className="modal-panel w-full max-w-md">
-            <h2 className="font-display text-xl font-bold text-[var(--ink)]">Supprimer ce projet ?</h2>
-            <p className="mt-3 text-sm font-body text-[var(--ink-muted)]">
-              Le projet de <strong>{deletingProject.clientName}</strong> sera définitivement supprimé
-              ainsi que tous ses documents et étapes.
-            </p>
-            {deleteError ? (
-              <p
-                role="alert"
-                className="mt-4 rounded-[var(--radius-sm)] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-body text-[var(--danger)]"
-              >
-                {deleteError}
-              </p>
-            ) : null}
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <Button
-                variant="secondary"
-                onClick={closeDeleteModal}
-                disabled={deleteLoading}
-              >
-                Annuler
-              </Button>
-              <button
-                type="button"
-                disabled={deleteLoading}
-                onClick={handleDeleteProject}
-                className="rounded-[var(--radius-sm)] bg-[var(--danger)] px-5 py-2.5 text-sm font-body font-medium text-white transition hover:bg-[var(--danger-hover)] disabled:opacity-50"
-              >
-                {deleteLoading ? 'Suppression...' : 'Supprimer'}
-              </button>
-            </div>
-          </Card>
-        </div>
+        <DeleteProjectModal
+          projectName={deletingProject.projectName || deletingProject.clientName}
+          loading={deleteLoading}
+          error={deleteError}
+          onCancel={closeDeleteModal}
+          onConfirm={() => void handleDeleteProject()}
+        />
       )}
 
       {toast && (
