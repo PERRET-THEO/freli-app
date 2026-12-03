@@ -156,7 +156,7 @@ describe('formatBottleneck*', () => {
         { label: 'Charte UI', owner: 'client', since: '2026-07-02T10:00:00.000Z' },
         now,
       ),
-    ).toBe('Bloqué : Charte UI · 3 j')
+    ).toBe('Attend le client : Charte UI · 3 j')
     expect(
       formatBottleneckLabel(
         { label: 'Brief', owner: 'agency', since: '2026-07-05T08:00:00.000Z' },

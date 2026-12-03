@@ -1,3 +1,4 @@
+import { CircleCheck, FolderOpen } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { AttentionView } from '../../lib/projectAttention'
 import { getFilterEmptyCopy } from '../../lib/projectAttention'
@@ -23,10 +24,14 @@ export function FilterEmptyState({
   return (
     <Card className="mt-6 flex flex-col items-center justify-center py-14 text-center">
       <div
-        className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-soft)] text-2xl"
+        className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-strong)]"
         aria-hidden
       >
-        {view === 'stalled' && hasAnyProjects && !hasSearch ? '✓' : '📂'}
+        {view === 'stalled' && hasAnyProjects && !hasSearch ? (
+          <CircleCheck className="h-7 w-7" strokeWidth={1.75} />
+        ) : (
+          <FolderOpen className="h-7 w-7" strokeWidth={1.75} />
+        )}
       </div>
       <h2 className="mt-4 font-display text-2xl font-semibold text-[var(--ink)]">{copy.title}</h2>
       <p className="mt-2 max-w-md text-sm font-body text-[var(--ink-muted)]">{copy.body}</p>

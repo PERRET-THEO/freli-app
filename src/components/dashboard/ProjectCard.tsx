@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { mailtoHref, telHref } from '../../lib/contactLinks'
 import { resolvePaymentState } from '../../lib/payments'
@@ -14,6 +14,7 @@ import {
   getShortStatusLabel,
   getStatusLabel,
 } from './projectStatus'
+import { ProjectActionsMenu } from './ProjectActionsMenu'
 import type { ProjectCardData } from './types'
 
 type ProjectCardProps = {
@@ -35,7 +36,7 @@ export function ProjectCard({
   onCopyLink,
   onDelete,
 }: ProjectCardProps) {
-  const menuRef = useRef<HTMLDivElement>(null)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
   const pointerFocusRef = useRef(false)
   const scrollSnapshotRef = useRef(0)
   const displayTitle = project.projectName || project.companyName || project.clientName
@@ -64,22 +65,6 @@ export function ProjectCard({
     paymentStatus: project.paymentStatus,
     unlockInfo: { unlocked: true },
   })
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const close = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) onMenuToggle()
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onMenuToggle()
-    }
-    document.addEventListener('mousedown', close)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [menuOpen, onMenuToggle])
 
   const statusBadge = (
     <Badge variant={project.derivedStatus} className="max-w-full truncate normal-case tracking-normal">
@@ -170,6 +155,7 @@ export function ProjectCard({
               <div className="flex shrink-0 items-center gap-1">
                 <div className="hidden max-w-[11rem] sm:block">{statusBadge}</div>
                 <button
+                  ref={menuTriggerRef}
                   type="button"
                   onClick={onMenuToggle}
                   className="pointer-events-auto relative z-[1] flex h-11 w-11 items-center justify-center rounded-full text-[var(--ink-muted)] transition hover:bg-[var(--surface-warm)] hover:text-[var(--ink)]"
@@ -291,38 +277,14 @@ export function ProjectCard({
       </article>
 
       {menuOpen && (
-        <div
-          ref={menuRef}
-          role="menu"
-          className="absolute right-4 top-14 z-20 w-52 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] py-1 shadow-lg"
-        >
-          <a
-            href={`${typeof window !== 'undefined' ? window.location.origin : ''}/p/${project.token}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            role="menuitem"
-            className="block w-full px-4 py-2 text-left text-sm font-body text-[var(--ink)] hover:bg-[var(--surface)]"
-          >
-            Voir le portail client
-          </a>
-          <button
-            type="button"
-            role="menuitem"
-            className="w-full px-4 py-2 text-left text-sm font-body text-[var(--ink)] hover:bg-[var(--surface)]"
-            onClick={() => onCopyLink(project.token)}
-          >
-            Copier le lien client
-          </button>
-          <hr className="my-1 border-[var(--border)]" />
-          <button
-            type="button"
-            role="menuitem"
-            className="w-full px-4 py-2 text-left text-sm font-body text-[var(--danger)] hover:bg-[var(--danger-soft)]"
-            onClick={onDelete}
-          >
-            Supprimer le projet
-          </button>
-        </div>
+        <ProjectActionsMenu
+          token={project.token}
+          triggerRef={menuTriggerRef}
+          className="right-4 top-14"
+          onClose={onMenuToggle}
+          onCopyLink={onCopyLink}
+          onDelete={onDelete}
+        />
       )}
     </div>
   )

@@ -92,13 +92,13 @@ export function findProjectBottleneck(
   return null
 }
 
-/** Libellé court pour carte / bandeau (ex. "Bloqué : Charte UI · 3 j"). */
+/** Libellé court pour carte / bandeau (ex. "Attend le client : Charte UI · 3 j"). */
 export function formatBottleneckLabel(
   bottleneck: ProjectBottleneck,
   now: number = Date.now(),
 ): string {
   const age = formatBottleneckAge(bottleneck.since, now)
-  const prefix = bottleneck.owner === 'agency' ? 'À valider' : 'Bloqué'
+  const prefix = bottleneck.owner === 'agency' ? 'À valider' : 'Attend le client'
   return age ? `${prefix} : ${bottleneck.label} · ${age}` : `${prefix} : ${bottleneck.label}`
 }
 

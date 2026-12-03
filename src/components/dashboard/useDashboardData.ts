@@ -49,6 +49,7 @@ export function useDashboardData() {
     () => new Set(),
   )
   const [draftReminderCount, setDraftReminderCount] = useState(0)
+  const [draftReminderProjects, setDraftReminderProjects] = useState<Set<string>>(() => new Set())
 
   const loadProjects = useCallback(async (agencyId: string) => {
     // Enregistre immédiatement pour que la nav attende ce flux (pas de 2e RPC).
@@ -79,6 +80,7 @@ export function useDashboardData() {
       setDraftReminderCount(0)
       setAutoRemindersThisMonth(0)
       setPendingExtractionProjects(new Set())
+      setDraftReminderProjects(new Set())
       buildNavAttentionFromDashboard({
         agencyId,
         projects: [],
@@ -105,7 +107,7 @@ export function useDashboardData() {
       resolveAttention({ actionProjects })
     })
 
-    const [checklistRows, derivedRes, reminderRowsRes, extractionRowsRes, draftCountRes] =
+    const [checklistRows, derivedRes, reminderRowsRes, extractionRowsRes, draftRowsRes] =
       await Promise.all([
         fetchChecklistAttentionRows(projectIds),
         derivedPromise,
@@ -121,7 +123,7 @@ export function useDashboardData() {
           .eq('status', 'pending_review'),
         supabase
           .from('smart_reminders')
-          .select('id', { count: 'exact', head: true })
+          .select('project_id')
           .eq('agency_id', agencyId)
           .eq('status', 'draft'),
       ])
@@ -212,7 +214,9 @@ export function useDashboardData() {
       ),
     )
 
-    const draftReminderCount = draftCountRes.count ?? 0
+    const draftRows = (draftRowsRes.data ?? []) as { project_id: string }[]
+    const draftReminderCount = draftRows.length
+    setDraftReminderProjects(new Set(draftRows.map((row) => row.project_id)))
     buildNavAttentionFromDashboard({
       agencyId,
       projects: mapped,
@@ -248,6 +252,7 @@ export function useDashboardData() {
     autoRemindersThisMonth,
     pendingExtractionProjects,
     draftReminderCount,
+    draftReminderProjects,
     reload: () => agency?.id && loadProjects(agency.id),
   }
 }
