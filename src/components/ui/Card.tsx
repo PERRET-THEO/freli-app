@@ -1,6 +1,7 @@
-import type { HTMLAttributes } from 'react'
+import type { ComponentPropsWithRef } from 'react'
 
-type CardProps = HTMLAttributes<HTMLDivElement>
+// React 19 : `ref` est une prop ordinaire, transmise à la div par la décomposition.
+type CardProps = ComponentPropsWithRef<'div'>
 
 export function Card({ className = '', children, ...props }: CardProps) {
   return (

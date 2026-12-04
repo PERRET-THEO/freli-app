@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { ExternalLink, Link2, MoreHorizontal, UserRound } from 'lucide-react'
 import { DashboardLayout } from '../components/DashboardLayout'
 import { ProjectDetailSkeleton } from '../components/dashboard/ProjectDetailSkeleton'
 import { ExtractionReviewPanel } from '../components/extraction/ExtractionReviewPanel'
 import { ChecklistReviewPanel } from '../components/review/ChecklistReviewPanel'
 import { SmartRemindersPanel } from '../components/reminders/SmartRemindersPanel'
 import { ContractGeneratorPanel } from '../components/contracts/ContractGeneratorPanel'
-import { ClientContactBlock } from '../components/client/ClientContactBlock'
 import { ClientActivityTimeline } from '../components/client/ClientActivityTimeline'
 import { Badge, Button, Card, Input } from '../components/ui'
 import {
@@ -14,6 +14,16 @@ import {
   type ClientActivityEvent,
 } from '../lib/clientActivity'
 import { ResendInviteModal } from '../components/projects/ResendInviteModal'
+import { AsideCard } from '../components/projects/AsideCard'
+import { ClientInfoModal } from '../components/projects/ClientInfoModal'
+import { ProjectNextActionBanner } from '../components/projects/ProjectNextActionBanner'
+import { ProjectActionsMenu } from '../components/dashboard/ProjectActionsMenu'
+import {
+  projectNextAction,
+  type NextAction,
+  type NextActionButton,
+  type NextActionKind,
+} from '../lib/projectNextAction'
 import {
   InviteRateLimitError,
   sendProjectInviteEmail,
@@ -45,18 +55,13 @@ import { fetchAgencyAiFlags } from '../lib/agencyQueries'
 import { getVisibleItems } from '../lib/checklistConditions'
 import type { ChecklistItemConfig } from '../lib/checklistFields'
 import {
-  countAwaitingReview,
+  isAwaitingReview,
   isOnboardingSettled,
   isRejected,
   type ReviewStatus,
 } from '../lib/checklistReview'
 import { getClientPendingActions } from '../lib/clientPendingActions'
-import {
-  findProjectBottleneck,
-  formatBottleneckAge,
-  formatBottleneckLabel,
-  isBottleneckStale,
-} from '../lib/projectBottleneck'
+import { findProjectBottleneck, isBottleneckStale } from '../lib/projectBottleneck'
 import {
   countConsecutiveAutoReminders,
   isReminderCapReached,
@@ -79,6 +84,9 @@ import { ProjectSalesDocumentsSection } from '../components/sales/ProjectSalesDo
 import { deleteProject } from '../lib/deleteProject'
 import { DeleteProjectModal } from '../components/projects/DeleteProjectModal'
 import { supabase } from '../lib/supabase'
+
+const ICON_BUTTON =
+  'flex h-11 w-11 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] text-[var(--ink-soft)] transition hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] sm:h-10 sm:w-10'
 
 type ClientJoin = {
   phone: string | null
@@ -209,9 +217,8 @@ export function ProjectDetail() {
   const [resettingCap, setResettingCap] = useState(false)
   const [smartRemindersKey, setSmartRemindersKey] = useState(0)
   const [resendingInvite, setResendingInvite] = useState(false)
-  const [inviteFeedback, setInviteFeedback] = useState<string | null>(null)
   const [showResendInviteModal, setShowResendInviteModal] = useState(false)
-  const [inviteToast, setInviteToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<string | null>(null)
   const [inviteRetryAfterMs, setInviteRetryAfterMs] = useState<number | null>(null)
   const [inviteResendCount24h, setInviteResendCount24h] = useState(0)
   const [hasManualResend, setHasManualResend] = useState(false)
@@ -220,6 +227,12 @@ export function ProjectDetail() {
   const [priceDraft, setPriceDraft] = useState('')
   const [resendPaymentEmail, setResendPaymentEmail] = useState(true)
   const [savingPrice, setSavingPrice] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [showClientModal, setShowClientModal] = useState(false)
+  const clientButtonRef = useRef<HTMLButtonElement>(null)
+  const [showAllReminderLogs, setShowAllReminderLogs] = useState(false)
+  const menuTriggerRef = useRef<HTMLButtonElement>(null)
+  const toastTimer = useRef<number | null>(null)
 
   const showPaymentFeedback = useCallback((message: string) => {
     if (paymentFeedbackTimer.current) {
@@ -230,6 +243,15 @@ export function ProjectDetail() {
       setPaymentFeedback(null)
       paymentFeedbackTimer.current = null
     }, 6000)
+  }, [])
+
+  const showToast = useCallback((message: string) => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    setToast(message)
+    toastTimer.current = window.setTimeout(() => {
+      setToast(null)
+      toastTimer.current = null
+    }, 3000)
   }, [])
 
   const loadProject = useCallback(async () => {
@@ -387,12 +409,8 @@ export function ProjectDetail() {
             created_at: record.created_at,
           },
         ],
-        reminders: (logsData ?? []).map((row) => ({
-          id: row.id,
-          project_id: record.id,
-          source: row.source as 'auto' | 'manual',
-          sent_at: row.sent_at,
-        })),
+        // Les relances ont leur propre historique dans la carte « Relances ».
+        reminders: [],
         checklist: [],
         extractions: [],
         storedEvents: (activityRows ?? []).map((row) => ({
@@ -415,7 +433,6 @@ export function ProjectDetail() {
   const visibleItems = useMemo(() => getVisibleItems(items), [items])
   const completedCount = visibleItems.filter((item) => item.completed).length
   const totalCount = visibleItems.length
-  const progress = totalCount ? Math.round((completedCount / totalCount) * 100) : 0
 
   const createdAtLabel = useMemo(() => {
     if (!project?.created_at) return ''
@@ -426,7 +443,7 @@ export function ProjectDetail() {
     })
   }, [project?.created_at])
 
-  const awaitingReviewCount = countAwaitingReview(visibleItems)
+  const awaitingItems = visibleItems.filter(isAwaitingReview)
   const allSettled = isOnboardingSettled(visibleItems)
   const reminderDisabled = sendingReminder || allSettled
 
@@ -648,6 +665,9 @@ export function ProjectDetail() {
       if (paymentFeedbackTimer.current) {
         window.clearTimeout(paymentFeedbackTimer.current)
       }
+      if (toastTimer.current) {
+        window.clearTimeout(toastTimer.current)
+      }
     }
   }, [])
 
@@ -759,7 +779,6 @@ export function ProjectDetail() {
     }
     setResendingInvite(true)
     setResendModalError(null)
-    setInviteFeedback(null)
     try {
       const result = await sendProjectInviteEmail({
         projectId: project.id,
@@ -770,8 +789,7 @@ export function ProjectDetail() {
       setResendModalError(null)
       setInviteRetryAfterMs(null)
       setHasManualResend(true)
-      setInviteToast(`Invitation renvoyée à ${result.recipient ?? email}`)
-      window.setTimeout(() => setInviteToast(null), 3000)
+      showToast(`Invitation renvoyée à ${result.recipient ?? email}`)
       await loadProject()
     } catch (err) {
       // Garder la modale ouverte pour corriger l'email / attendre le cooldown.
@@ -806,6 +824,99 @@ export function ProjectDetail() {
         item.value.trim().length > 0,
     )?.value ?? null
 
+  const nextAction: NextAction | null = project
+    ? projectNextAction({
+        status: project.status,
+        derivedStatus: project.derivedStatus,
+        clientName: clientDisplayName,
+        clientEmail: project.client_email,
+        clientPhone: clientJoin?.phone ?? null,
+        inviteStatus: project.invite_status,
+        paymentFailed: paymentLifecycle === 'failed',
+        awaiting: {
+          count: awaitingItems.length,
+          firstLabel: awaitingItems[0]?.label ?? null,
+          firstItemId: awaitingItems[0]?.id ?? null,
+          since: awaitingItems[0]?.submitted_at ?? null,
+        },
+        pendingExtractions: (panelExtractions ?? []).filter((row) => row.status === 'pending_review')
+          .length,
+        draftReminders: aiRemindersEnabled
+          ? (panelReminders ?? []).filter((row) => row.status === 'draft').length
+          : 0,
+        unreachable: unreachableClient,
+        consecutiveAutoReminders,
+        totalCount,
+        allSettled,
+        clientNext: firstClientAction
+          ? {
+              label: firstClientAction.label,
+              since:
+                bottleneck?.owner === 'client' && bottleneck.label === firstClientAction.label
+                  ? bottleneck.since
+                  : null,
+              late:
+                bottleneck?.owner === 'client' &&
+                bottleneck.label === firstClientAction.label &&
+                isBottleneckStale(bottleneck),
+              rejected: isRejected(firstClientAction),
+            }
+          : null,
+      })
+    : null
+  // Avec les relances IA, « Relancer » prépare un brouillon à relire.
+  const nextActionShown: NextAction | null =
+    nextAction && aiRemindersEnabled && nextAction.action?.kind === 'send_reminder'
+      ? { ...nextAction, action: { ...nextAction.action, label: 'Préparer une relance' } }
+      : nextAction
+  const nextBusyKind: NextActionKind | null = sendingReminder
+    ? 'send_reminder'
+    : resettingCap
+      ? 'reset_cap'
+      : resendingInvite
+        ? 'resend_invite'
+        : null
+
+  const revealSection = (targetId: string) => {
+    const target = document.getElementById(targetId)
+    if (!target) return
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
+    if (target.hasAttribute('tabindex')) target.focus({ preventScroll: true })
+  }
+
+  const handleNextAction = (button: NextActionButton) => {
+    switch (button.kind) {
+      case 'resend_invite':
+        setResendModalError(null)
+        setShowResendInviteModal(true)
+        return
+      case 'reset_cap':
+        void handleResetReminderCap()
+        return
+      case 'send_reminder':
+        void handleSendReminder()
+        return
+      default:
+        if (button.targetId) revealSection(button.targetId)
+    }
+  }
+
+  const closeClientModal = useCallback(() => {
+    setShowClientModal(false)
+    clientButtonRef.current?.focus()
+  }, [])
+
+  const handleCopyClientLink = async (token: string) => {
+    setMenuOpen(false)
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/p/${token}`)
+      showToast('Lien client copié.')
+    } catch {
+      showToast('Impossible de copier le lien.')
+    }
+  }
+
   if (loading) {
     return (
       <DashboardLayout maxWidth="7xl" loading skeleton={<ProjectDetailSkeleton />}>
@@ -822,9 +933,19 @@ export function ProjectDetail() {
     )
   }
 
+  const showTitleCrumb =
+    layoutTitle.trim().toLocaleLowerCase('fr') !== clientDisplayName.trim().toLocaleLowerCase('fr')
+  const visibleReminderLogs = showAllReminderLogs ? reminderLogs : reminderLogs.slice(0, 3)
+  const inviteHighlighted = project
+    ? shouldHighlightResendInvite({
+        inviteStatus: project.invite_status,
+        lastPortalVisitAt: project.last_portal_visit_at,
+      })
+    : false
+
   return (
     <DashboardLayout maxWidth="7xl">
-      <nav className="mb-3 text-sm font-body text-[var(--ink-muted)]" aria-label="Fil d'Ariane">
+      <nav className="mb-2 text-sm font-body text-[var(--ink-muted)]" aria-label="Fil d'Ariane">
         <Link to="/dashboard" className="text-[var(--accent)] underline-offset-2 hover:underline">
           Vue d&apos;ensemble
         </Link>
@@ -841,243 +962,226 @@ export function ProjectDetail() {
         ) : (
           <span>{clientDisplayName}</span>
         )}
-        <span className="mx-1.5" aria-hidden>
-          /
-        </span>
-        <span className="text-[var(--ink)]">{layoutTitle}</span>
+        {showTitleCrumb ? (
+          <>
+            <span className="mx-1.5" aria-hidden>
+              /
+            </span>
+            <span className="text-[var(--ink)]" aria-current="page">
+              {layoutTitle}
+            </span>
+          </>
+        ) : null}
       </nav>
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight text-[var(--ink)]">
-        {layoutTitle}
-      </h1>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)] [overflow-wrap:anywhere]">
+            {layoutTitle}
+          </h1>
           {project ? (
-            <>
-              <ClientContactBlock
-                email={project.client_email}
-                phone={clientJoin?.phone}
-                companyName={clientJoin?.company_name}
-                address={
-                  clientJoin
-                    ? {
-                        street: clientJoin.address_street,
-                        postal: clientJoin.address_postal_code,
-                        city: clientJoin.address_city,
-                        country: clientJoin.address_country,
-                      }
-                    : null
-                }
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <Badge
+                variant={project.derivedStatus ?? project.status}
+                className="normal-case tracking-normal"
               />
+              <span className="text-sm font-body text-[var(--ink-muted)]">Créé le {createdAtLabel}</span>
+            </div>
+          ) : null}
+        </div>
+        {project ? (
+          <div className="relative flex shrink-0 items-center gap-2">
+            <button
+              ref={clientButtonRef}
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Coordonnées du client : ${clientDisplayName}`}
+              title="Coordonnées du client"
+              onClick={() => setShowClientModal(true)}
+              className={ICON_BUTTON}
+            >
+              <UserRound className="h-5 w-5" aria-hidden />
+            </button>
+            <Button
+              variant="secondary"
+              className="min-h-11 gap-2 whitespace-nowrap !px-4 !py-2 max-sm:flex-1 sm:min-h-10"
+              onClick={() => void handleCopyClientLink(project.token)}
+            >
+              <Link2 className="h-4 w-4 shrink-0" aria-hidden />
+              <span>
+                Copier le lien<span className="max-[379px]:sr-only"> client</span>
+              </span>
+            </Button>
+            <button
+              ref={menuTriggerRef}
+              type="button"
+              aria-label="Autres actions sur le projet"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className={ICON_BUTTON}
+            >
+              <MoreHorizontal className="h-5 w-5" aria-hidden />
+            </button>
+            {menuOpen ? (
+              <ProjectActionsMenu
+                token={project.token}
+                triggerRef={menuTriggerRef}
+                className="right-0 top-full mt-1"
+                showCopyLink={false}
+                onClose={() => setMenuOpen(false)}
+                onCopyLink={(token) => void handleCopyClientLink(token)}
+                onDelete={() => {
+                  setMenuOpen(false)
+                  setShowDeleteModal(true)
+                }}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </header>
 
-              <div className="mt-5 flex items-center justify-between">
-                <Badge
-                  variant={project.derivedStatus ?? project.status}
-                  className="normal-case tracking-normal"
-                />
-                <p className="text-xs font-body text-[var(--ink-muted)]">Créé le {createdAtLabel}</p>
-              </div>
+      {project && nextActionShown ? (
+        <div className="mt-5 sm:mt-6">
+          <ProjectNextActionBanner
+            next={nextActionShown}
+            busyKind={nextBusyKind}
+            onAction={handleNextAction}
+          />
+        </div>
+      ) : null}
 
-              {project.invite_status && shouldShowResendInvite({ projectStatus: project.status }) ? (
-                <div
-                  className={`mt-4 rounded-[var(--radius-sm)] border px-3 py-2 text-xs font-body ${
-                    shouldHighlightResendInvite({
-                      inviteStatus: project.invite_status,
-                      lastPortalVisitAt: project.last_portal_visit_at,
-                    })
-                      ? 'border-[var(--amber)] bg-[var(--amber-soft)] text-[var(--ink)]'
-                      : 'border-[var(--border)] bg-[var(--surface-warm)] text-[var(--ink-soft)]'
-                  }`}
-                  role="status"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p>
-                      {
-                        inviteBannerLabel({
-                          inviteStatus: project.invite_status,
-                          inviteSentAt: project.invite_sent_at,
-                          inviteError: project.invite_error,
-                          hasManualResend,
-                        }).text
-                      }
+      {project ? (
+        // La composition suit la largeur réellement disponible (barre latérale épinglée ou non).
+        <div className="@container mt-4 sm:mt-6">
+          <div className="grid items-start gap-4 sm:gap-6 @[52rem]:grid-cols-[minmax(0,1fr)_20rem] @[52rem]:grid-rows-[auto_auto_auto_1fr] @[72rem]:grid-cols-[minmax(0,1fr)_22rem]">
+            <div className="min-w-0 @[52rem]:col-start-1 @[52rem]:row-start-1">
+              <ChecklistReviewPanel
+                projectId={project.id}
+                items={items}
+                signatureProofs={signatureProofs}
+                progress={{ completed: completedCount, total: totalCount }}
+                onReviewed={async () => {
+                  await loadProject()
+                  setSmartRemindersKey((key) => key + 1)
+                }}
+                aiRemindersEnabled={aiRemindersEnabled}
+              />
+            </div>
+
+            <aside
+              aria-label="Client, relances et paiement"
+              className="min-w-0 gap-6 *:break-inside-avoid [&>*:not(:last-child)]:mb-4 sm:[&>*:not(:last-child)]:mb-6 @[35rem]:columns-2 @[52rem]:col-start-2 @[52rem]:row-span-4 @[52rem]:row-start-1 @[52rem]:columns-1"
+            >
+              {/* Projet terminé sans relance envoyée : rien à montrer ni à faire ici. */}
+              {project.status === 'completed' && reminderLogs.length === 0 ? null : (
+                <AsideCard id="project-reminders" title="Relances">
+                  <p className="mt-2 text-sm font-body text-[var(--ink-soft)]">
+                    {project.last_reminder_sent_at
+                      ? `Dernière relance ${formatRelative(project.last_reminder_sent_at)}`
+                      : 'Aucune relance envoyée pour l’instant.'}
+                  </p>
+                  {allSettled ? (
+                    <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                      Checklist complétée : plus besoin de relancer.
                     </p>
-                    <button
-                      type="button"
-                      className={`shrink-0 rounded-[var(--radius-sm)] px-2.5 py-1 font-medium disabled:opacity-50 ${
-                        shouldHighlightResendInvite({
-                          inviteStatus: project.invite_status,
-                          lastPortalVisitAt: project.last_portal_visit_at,
-                        })
-                          ? 'bg-[var(--accent)] text-[var(--white)]'
-                          : 'border border-[var(--border)] bg-[var(--white)] text-[var(--ink-soft)] hover:border-[var(--accent)] hover:text-[var(--accent)]'
-                      }`}
-                      title={
-                        !inviteGate.ok && inviteGate.retryAfterMs
-                          ? formatRetryAfterMessage(inviteGate.retryAfterMs)
-                          : !inviteGate.ok
-                            ? formatRetryAfterMessage(60_000)
-                            : undefined
-                      }
-                      onClick={() => {
-                        setResendModalError(null)
-                        setShowResendInviteModal(true)
-                      }}
-                      disabled={resendingInvite || !inviteGate.ok}
-                    >
-                      Renvoyer l&apos;invitation
-                    </button>
-                  </div>
-                  {inviteFeedback ? (
-                    <p className="mt-1 text-[var(--amber-ink)]">{inviteFeedback}</p>
                   ) : null}
-                </div>
-              ) : null}
+                  {unreachableClient ? (
+                    <p className="mt-1 text-xs font-body text-[var(--status-blocked)]">
+                      Relances automatiques suspendues : {consecutiveAutoReminders} sans réponse (plafond{' '}
+                      {reminderMaxPerProject}).
+                      {nextActionShown?.secondary?.kind === 'reset_cap' ? null : (
+                        <>
+                          {' '}
+                          <button
+                            type="button"
+                            className="font-medium text-[var(--accent)] underline underline-offset-2 disabled:opacity-50"
+                            onClick={() => void handleResetReminderCap()}
+                            disabled={resettingCap}
+                          >
+                            {resettingCap ? 'Réarmement…' : 'Les réarmer'}
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  ) : null}
 
-              <div className="mt-6 h-2 rounded-full bg-[var(--surface-warm)]">
-                <div className="h-full rounded-full bg-[var(--accent)]" style={{ width: `${progress}%` }} />
-              </div>
-              <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
-                Progression globale : {completedCount}/{totalCount} étapes
-              </p>
+                  {allSettled ? null : aiRemindersEnabled ? (
+                    <SmartRemindersPanel
+                      key={smartRemindersKey}
+                      embedded
+                      projectId={project.id}
+                      aiEnabled={aiRemindersEnabled}
+                      clientActionLabels={clientActionLabels}
+                      initialReminders={panelReminders}
+                      onSent={loadProject}
+                      onRequestGenerate={async () => {
+                        await handleSendReminder()
+                      }}
+                    />
+                  ) : (
+                    <Button
+                      variant="secondary"
+                      className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
+                      onClick={() => void handleSendReminder()}
+                      disabled={reminderDisabled}
+                    >
+                      {sendingReminder ? 'Envoi…' : 'Envoyer une relance'}
+                    </Button>
+                  )}
+                  {reminderFeedback ? (
+                    <p className="mt-2 text-sm font-body text-[var(--mint-ink)]" role="status">
+                      {reminderFeedback}
+                    </p>
+                  ) : null}
+                  {error ? (
+                    <p className="mt-2 text-sm font-body text-[var(--danger)]" role="alert">
+                      {error}
+                    </p>
+                  ) : null}
 
-              {bottleneck &&
-              bottleneck.owner === 'agency' &&
-              firstClientAction &&
-              firstClientAction.label !== bottleneck.label ? (
-                <p
-                  className={`mt-3 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-body ${
-                    isBottleneckStale(bottleneck)
-                      ? 'bg-[var(--amber-soft)] font-semibold text-[var(--amber-ink)]'
-                      : 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                  }`}
-                >
-                  À valider par vous : {bottleneck.label}
-                  {formatBottleneckAge(bottleneck.since)
-                    ? ` · ${formatBottleneckAge(bottleneck.since)}`
-                    : ''}
-                  {' · '}
-                  Côté client : {firstClientAction.label} (
-                  {isRejected(firstClientAction) ? 'à corriger' : 'à envoyer'})
-                </p>
-              ) : bottleneck ? (
-                <p
-                  className={`mt-3 rounded-[var(--radius-sm)] px-3 py-2 text-xs font-body ${
-                    isBottleneckStale(bottleneck)
-                      ? 'bg-[var(--amber-soft)] font-semibold text-[var(--amber-ink)]'
-                      : bottleneck.owner === 'agency'
-                        ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
-                        : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
-                  }`}
-                >
-                  Étape bloquante — {formatBottleneckLabel(bottleneck)}
-                </p>
-              ) : firstClientAction ? (
-                <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--surface-warm)] px-3 py-2 text-xs font-body text-[var(--ink-soft)]">
-                  Côté client : {firstClientAction.label} (
-                  {isRejected(firstClientAction) ? 'à corriger' : 'à envoyer'})
-                </p>
-              ) : null}
-
-              {awaitingReviewCount > 0 ? (
-                <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--accent-soft)] px-3 py-2 text-xs font-body text-[var(--accent)]">
-                  {awaitingReviewCount} élément{awaitingReviewCount > 1 ? 's' : ''} transmis
-                  {awaitingReviewCount > 1 ? ' attendent' : ' attend'} votre validation.
-                </p>
-              ) : null}
-
-              {unreachableClient ? (
-                <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] px-3 py-3">
-                  <p className="text-xs font-body font-semibold text-[var(--status-blocked)]">
-                    Client injoignable — à appeler
-                  </p>
-                  <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                    {consecutiveAutoReminders} relance
-                    {consecutiveAutoReminders > 1 ? 's' : ''} auto sans réponse (plafond{' '}
-                    {reminderMaxPerProject}). Les relances auto sont suspendues.
-                  </p>
-                  <Button
-                    className="mt-2"
-                    onClick={handleResetReminderCap}
-                    disabled={resettingCap}
-                  >
-                    {resettingCap
-                      ? 'Réarmement…'
-                      : 'J’ai contacté le client — relancer à nouveau'}
-                  </Button>
-                </div>
-              ) : null}
-
-              {project.last_reminder_sent_at ? (
-                <p className="mt-6 text-sm font-body text-[var(--ink-soft)]">
-                  Dernière relance {formatRelative(project.last_reminder_sent_at)}
-                </p>
-              ) : (
-                <p className="mt-6 text-sm font-body text-[var(--ink-muted)]">
-                  Aucune relance envoyée pour l'instant.
-                </p>
+                  {reminderLogs.length > 0 ? (
+                    <div className="mt-4 border-t border-[var(--border)] pt-3">
+                      <h3 className="text-xs font-body font-medium text-[var(--ink-soft)]">Historique</h3>
+                      <ul className="mt-2 space-y-1.5">
+                        {visibleReminderLogs.map((log) => (
+                          <li
+                            key={log.id}
+                            className="flex items-center justify-between gap-2 text-xs font-body text-[var(--ink-muted)]"
+                          >
+                            <span>{formatRelative(log.sent_at)}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 ${
+                                log.source === 'auto'
+                                  ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+                                  : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
+                              }`}
+                            >
+                              {log.source === 'auto' ? 'Auto' : 'Manuelle'}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      {reminderLogs.length > 3 ? (
+                        <button
+                          type="button"
+                          aria-expanded={showAllReminderLogs}
+                          className="mt-1 min-h-11 text-xs font-body font-medium text-[var(--accent)] underline-offset-2 hover:underline sm:min-h-8"
+                          onClick={() => setShowAllReminderLogs((value) => !value)}
+                        >
+                          {showAllReminderLogs ? 'Réduire' : `Voir tout (${reminderLogs.length})`}
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </AsideCard>
               )}
 
-              <span
-                className="mt-3 inline-block"
-                title={
-                  aiRemindersEnabled && clientActionLabels.length === 0
-                    ? 'Rien à demander au client : des éléments attendent votre validation'
-                    : undefined
-                }
-              >
-                <Button
-                  onClick={handleSendReminder}
-                  disabled={
-                    reminderDisabled ||
-                    (aiRemindersEnabled && clientActionLabels.length === 0)
-                  }
-                >
-                  {sendingReminder
-                    ? aiRemindersEnabled
-                      ? 'Génération du brouillon…'
-                      : 'Envoi…'
-                    : aiRemindersEnabled
-                      ? 'Générer une relance IA'
-                      : 'Envoyer une relance'}
-                </Button>
-              </span>
-              {aiRemindersEnabled && clientActionLabels.length === 0 && !allSettled ? (
-                <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
-                  Rien à demander au client : des éléments attendent votre validation.
-                </p>
-              ) : null}
-              {allSettled ? (
-                <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
-                  Checklist complétée — plus besoin de relancer.
-                </p>
-              ) : null}
-              {reminderFeedback ? (
-                <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{reminderFeedback}</p>
-              ) : null}
-              {error ? (
-                <p className="mt-2 text-sm font-body text-[var(--danger)]">{error}</p>
-              ) : null}
-
-              {reminderLogs.length > 0 ? (
-                <div className="mt-5 border-t border-[var(--border)] pt-4">
-                  <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Historique des relances</p>
-                  <ul className="mt-2 space-y-1.5">
-                    {reminderLogs.map((log) => (
-                      <li key={log.id} className="flex items-center justify-between gap-2 text-xs font-body text-[var(--ink-muted)]">
-                        <span>{formatRelative(log.sent_at)}</span>
-                        <span className={`rounded-full px-2 py-0.5 ${log.source === 'auto' ? 'bg-[var(--accent-soft)] text-[var(--accent)]' : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'}`}>
-                          {log.source === 'auto' ? 'Auto' : 'Manuelle'}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
               {paymentLifecycle ? (
-                <div className="mt-5 border-t border-[var(--border)] pt-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Paiement</p>
+                <AsideCard
+                  id="project-payment"
+                  title="Paiement"
+                  aside={
                     <span
                       className={`rounded-full px-2 py-0.5 text-xs font-body ${
                         paymentLifecycle === 'paid'
@@ -1091,7 +1195,8 @@ export function ProjectDetail() {
                         ? 'Payé par le client'
                         : PAYMENT_LIFECYCLE_LABELS[paymentLifecycle]}
                     </span>
-                  </div>
+                  }
+                >
                   {!editingPrice ? (
                     <div className="mt-2 flex items-baseline gap-3">
                       <p className="font-display text-2xl font-bold text-[var(--ink)]">
@@ -1101,7 +1206,7 @@ export function ProjectDetail() {
                         <button
                           type="button"
                           onClick={startEditPrice}
-                          className="text-xs font-body text-[var(--accent)] underline"
+                          className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)] underline"
                         >
                           Modifier
                         </button>
@@ -1204,7 +1309,12 @@ export function ProjectDetail() {
 
                   {canRequestPayment ? (
                     <>
-                      <Button className="mt-3" onClick={handleSendPaymentLink} disabled={sendingPayment}>
+                      <Button
+                          variant="secondary"
+                          className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
+                          onClick={handleSendPaymentLink}
+                          disabled={sendingPayment}
+                        >
                         {sendingPayment
                           ? 'Envoi…'
                           : paymentLifecycle === 'link_sent'
@@ -1260,126 +1370,148 @@ export function ProjectDetail() {
                   {paymentError ? (
                     <p className="mt-2 text-sm font-body text-[var(--danger)]">{paymentError}</p>
                   ) : null}
-                </div>
+                </AsideCard>
               ) : null}
 
-              <ProjectSalesDocumentsSection
-                agencyId={project.agency_id}
-                projectId={project.id}
-                clientId={project.client_id}
-              />
-
-              <div className="mt-5 border-t border-[var(--border)] pt-4">
-                <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Google Drive</p>
-                {project.google_drive_folder_url ? (
-                  <>
-                    <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                      {project.google_drive_sync_status === 'partial'
-                        ? 'Documents partiellement synchronisés vers Drive.'
-                        : project.google_drive_files_synced_at
-                          ? 'Documents, contrats signés et récap copiés dans le dossier.'
-                          : 'Créé automatiquement à la fin de l\u2019onboarding.'}
-                    </p>
-                    <a
-                      href={project.google_drive_folder_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-2 inline-block text-sm font-body text-[var(--accent)] underline"
-                    >
-                      Ouvrir le dossier client →
-                    </a>
-                    {project.google_drive_sync_status === 'partial' ? (
+              <AsideCard title="Documents">
+                <ProjectSalesDocumentsSection
+                  className="mt-3"
+                  agencyId={project.agency_id}
+                  projectId={project.id}
+                  clientId={project.client_id}
+                />
+                <div className="mt-4 border-t border-[var(--border)] pt-3">
+                  <h3 className="text-xs font-body font-medium text-[var(--ink-soft)]">Google Drive</h3>
+                  {project.google_drive_folder_url ? (
+                    <>
+                      <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                        {project.google_drive_sync_status === 'partial'
+                          ? 'Documents partiellement synchronisés vers Drive.'
+                          : project.google_drive_files_synced_at
+                            ? 'Documents, contrats signés et récap copiés dans le dossier.'
+                            : 'Créé automatiquement à la fin de l\u2019onboarding.'}
+                      </p>
+                      <a
+                        href={project.google_drive_folder_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-body text-[var(--accent)] underline underline-offset-2 sm:min-h-9"
+                      >
+                        Ouvrir le dossier client
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                      </a>
+                      {project.google_drive_sync_status === 'partial' ? (
+                        <Button
+                          variant="secondary"
+                          className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
+                          onClick={handleCreateDriveFolder}
+                          disabled={syncingDrive}
+                        >
+                          {syncingDrive ? 'Synchronisation…' : 'Relancer la synchronisation'}
+                        </Button>
+                      ) : null}
+                    </>
+                  ) : project.status === 'completed' ? (
+                    <>
+                      <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                        Aucun dossier Drive pour ce projet.
+                      </p>
                       <Button
                         variant="secondary"
-                        className="mt-3 block"
+                        className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
                         onClick={handleCreateDriveFolder}
                         disabled={syncingDrive}
                       >
-                        {syncingDrive ? 'Synchronisation…' : 'Relancer la synchronisation'}
+                        {syncingDrive ? 'Synchronisation…' : 'Synchroniser vers Drive'}
                       </Button>
-                    ) : null}
-                  </>
-                ) : project.status === 'completed' ? (
-                  <>
+                    </>
+                  ) : (
                     <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                      Aucun dossier Drive pour ce projet.
+                      Le dossier sera créé automatiquement à la fin de l&apos;onboarding (si Google Drive est connecté).
                     </p>
-                    <Button className="mt-3" onClick={handleCreateDriveFolder} disabled={syncingDrive}>
-                      {syncingDrive ? 'Synchronisation…' : 'Synchroniser vers Drive'}
-                    </Button>
-                  </>
-                ) : (
-                  <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                    Le dossier sera créé automatiquement à la fin de l&apos;onboarding (si Google Drive est connecté).
-                  </p>
-                )}
-                {driveFeedback ? (
-                  <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{driveFeedback}</p>
-                ) : null}
-                {driveError ? (
-                  <p className="mt-2 text-sm font-body text-[var(--danger)]">{driveError}</p>
-                ) : null}
-              </div>
-            </>
-          ) : null}
-        </Card>
+                  )}
+                  {driveFeedback ? (
+                    <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{driveFeedback}</p>
+                  ) : null}
+                  {driveError ? (
+                    <p className="mt-2 text-sm font-body text-[var(--danger)]">{driveError}</p>
+                  ) : null}
+                </div>
+              </AsideCard>
+            </aside>
 
-        {project ? (
-          <ChecklistReviewPanel
-            projectId={project.id}
-            items={items}
-            signatureProofs={signatureProofs}
-            onReviewed={async () => {
-              await loadProject()
-              setSmartRemindersKey((key) => key + 1)
-            }}
-            aiRemindersEnabled={aiRemindersEnabled}
-          />
-        ) : null}
-      </div>
-
-      {project ? (
-        <div className="mt-4 space-y-4">
-          <SmartRemindersPanel
-            key={smartRemindersKey}
-            projectId={project.id}
-            aiEnabled={aiRemindersEnabled}
-            clientActionLabels={clientActionLabels}
-            initialReminders={panelReminders}
-            onSent={loadProject}
-            onRequestGenerate={async () => {
-              await handleSendReminder()
-            }}
-          />
-          <ExtractionReviewPanel
-            projectId={project.id}
-            initialExtractions={panelExtractions}
-          />
-          <ClientActivityTimeline key={project.id} events={projectActivity} />
-          <ContractGeneratorPanel
-            projectId={project.id}
-            aiContractsEnabled={aiContractsEnabled}
-            checklistContext={items
-              .map((item) => item.label?.trim())
-              .filter((label): label is string => Boolean(label))}
-            initialDocuments={panelDocuments}
-            initialProjectContext={panelContractCtx}
-            signedChecklistPath={signedChecklistPath}
-          />
+            <div className="min-w-0 empty:hidden @[52rem]:col-start-1">
+              <ExtractionReviewPanel projectId={project.id} initialExtractions={panelExtractions} />
+            </div>
+            <div className="min-w-0 empty:hidden @[52rem]:col-start-1">
+              <ContractGeneratorPanel
+                projectId={project.id}
+                aiContractsEnabled={aiContractsEnabled}
+                checklistContext={items
+                  .map((item) => item.label?.trim())
+                  .filter((label): label is string => Boolean(label))}
+                initialDocuments={panelDocuments}
+                initialProjectContext={panelContractCtx}
+                signedChecklistPath={signedChecklistPath}
+              />
+            </div>
+            <div className="min-w-0 @[52rem]:col-start-1">
+              <Card>
+                <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Activité</h2>
+                <ClientActivityTimeline key={project.id} events={projectActivity} framed={false} />
+              </Card>
+            </div>
+          </div>
         </div>
       ) : null}
 
-      {project && (
-        <div className="mt-8">
-          <button
-            type="button"
-            onClick={() => setShowDeleteModal(true)}
-            className="rounded-[var(--radius-sm)] border border-[var(--danger)] bg-transparent px-5 py-2.5 text-sm font-body font-medium text-[var(--danger)] transition hover:bg-[var(--danger-soft)]"
-          >
-            🗑 Supprimer ce projet
-          </button>
-        </div>
-      )}
+      {showClientModal && project ? (
+        <ClientInfoModal
+          clientName={clientDisplayName}
+          clientId={project.client_id}
+          email={project.client_email}
+          phone={clientJoin?.phone}
+          companyName={clientJoin?.company_name}
+          address={
+            clientJoin
+              ? {
+                  street: clientJoin.address_street,
+                  postal: clientJoin.address_postal_code,
+                  city: clientJoin.address_city,
+                  country: clientJoin.address_country,
+                }
+              : null
+          }
+          invite={
+            project.invite_status && shouldShowResendInvite({ projectStatus: project.status })
+              ? {
+                  text: inviteBannerLabel({
+                    inviteStatus: project.invite_status,
+                    inviteSentAt: project.invite_sent_at,
+                    inviteError: project.invite_error,
+                    hasManualResend,
+                  }).text,
+                  highlighted: inviteHighlighted,
+                  resend:
+                    nextActionShown?.action?.kind === 'resend_invite'
+                      ? null
+                      : {
+                          disabled: resendingInvite || !inviteGate.ok,
+                          title: !inviteGate.ok
+                            ? formatRetryAfterMessage(inviteGate.retryAfterMs ?? 60_000)
+                            : undefined,
+                          onResend: () => {
+                            setShowClientModal(false)
+                            setResendModalError(null)
+                            setShowResendInviteModal(true)
+                          },
+                        },
+                }
+              : null
+          }
+          onClose={closeClientModal}
+        />
+      ) : null}
 
       {showDeleteModal && project && (
         <DeleteProjectModal
@@ -1412,9 +1544,12 @@ export function ProjectDetail() {
         />
       ) : null}
 
-      {inviteToast ? (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2.5 text-sm font-body text-[var(--white)] shadow-lg">
-          {inviteToast}
+      {toast ? (
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2.5 text-sm font-body text-[var(--white)] shadow-lg"
+        >
+          {toast}
         </div>
       ) : null}
     </DashboardLayout>

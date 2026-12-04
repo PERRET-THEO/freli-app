@@ -7,19 +7,29 @@ const VISIBLE_EVENTS = 3
 type ClientActivityTimelineProps = {
   events: ClientActivityEvent[]
   loading?: boolean
+  /** false : sans cadre ni titre, quand la page fournit sa propre carte. */
+  framed?: boolean
 }
 
 export function ClientActivityTimeline({
   events,
   loading = false,
+  framed = true,
 }: ClientActivityTimelineProps) {
   const [expanded, setExpanded] = useState(false)
   const hiddenCount = Math.max(0, events.length - VISIBLE_EVENTS)
   const visibleEvents = expanded ? events : events.slice(0, VISIBLE_EVENTS)
 
   return (
-    <section className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-4 sm:p-5">
-      <h2 className="font-display text-base font-semibold text-[var(--ink)]">Activité</h2>
+    <section
+      aria-label={framed ? undefined : 'Activité'}
+      className={
+        framed
+          ? 'min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-4 sm:p-5'
+          : 'min-w-0'
+      }
+    >
+      {framed ? <h2 className="font-display text-base font-semibold text-[var(--ink)]">Activité</h2> : null}
 
       {loading && events.length === 0 ? (
         <p className="mt-4 text-sm font-body text-[var(--ink-muted)]">Chargement de l’activité…</p>
@@ -27,7 +37,9 @@ export function ClientActivityTimeline({
         <div className="mt-4 rounded-[var(--radius-sm)] bg-[var(--surface)] px-4 py-6 text-center">
           <p className="text-sm font-body font-medium text-[var(--ink)]">Aucune activité pour l’instant</p>
           <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-            Les relances, documents et signatures des projets de ce client apparaîtront ici.
+            {framed
+              ? 'Les relances, documents et signatures des projets de ce client apparaîtront ici.'
+              : 'Les consultations de secrets, changements de montant et renvois d’invitation apparaîtront ici.'}
           </p>
         </div>
       ) : (
@@ -68,7 +80,7 @@ export function ClientActivityTimeline({
             <div className="mt-2 text-center">
               <button
                 type="button"
-                className="text-xs font-body text-[var(--accent)]"
+                className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)]"
                 aria-expanded={expanded}
                 onClick={() => setExpanded((value) => !value)}
               >

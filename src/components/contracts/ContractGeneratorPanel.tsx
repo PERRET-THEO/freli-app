@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Card } from '../ui'
+import { Button, CollapsibleCard } from '../ui'
 import { GeneratedDocumentEditor } from './GeneratedDocumentEditor'
 import { ContractGenerationSkeleton } from './ContractGenerationSkeleton'
 import { ContractDocumentList } from './ContractDocumentList'
@@ -198,14 +198,17 @@ export function ContractGeneratorPanel({
     ) : null
 
   if (hasSignedContract) {
+    // Replié par défaut : la checklist propose déjà « Voir le contrat signé ».
     return (
-      <Card className="w-full min-w-0">
-        <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Contrat signé</h2>
-        <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">
-          Un contrat a déjà été signé pour ce projet.
-        </p>
+      <CollapsibleCard
+        id="project-contract"
+        title="Contrat signé"
+        summary="Un contrat a déjà été signé pour ce projet."
+        className="w-full min-w-0"
+      >
         <Button
-          className="mt-4"
+          variant="secondary"
+          className="mt-4 !py-2.5"
           disabled={openingSigned || !signedPath}
           onClick={() => {
             if (!signedPath) return
@@ -227,18 +230,29 @@ export function ContractGeneratorPanel({
         {errorMsg && generationPhase !== 'error' ? (
           <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p>
         ) : null}
-      </Card>
+      </CollapsibleCard>
     )
   }
 
+  const draftCount = documents.filter((doc) => doc.status === 'draft').length
+  const contractSummary = !aiContractsEnabled
+    ? 'Module désactivé dans les paramètres'
+    : documents.length === 0
+      ? 'Aucun contrat pour ce projet'
+      : draftCount > 0
+        ? `${draftCount} brouillon${draftCount > 1 ? 's' : ''} en cours`
+        : `${documents.length} document${documents.length > 1 ? 's' : ''} généré${documents.length > 1 ? 's' : ''}`
+
   return (
-    <Card
+    <CollapsibleCard
+      id="project-contract"
+      title="Générer un contrat"
+      summary={contractSummary}
       className={`w-full min-w-0 ${
         activeIsDraft ? 'pb-[calc(7.5rem+var(--mobile-nav-height,3.75rem))] md:pb-0' : ''
       }`}
     >
-      <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Générer un contrat</h2>
-      <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">
+      <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
         Décrivez la prestation : l&apos;IA rédige un brouillon à partir de votre projet, vos modèles
         et votre bibliothèque de clauses.
       </p>
@@ -272,6 +286,6 @@ export function ContractGeneratorPanel({
       {errorMsg && generationPhase !== 'error' ? (
         <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p>
       ) : null}
-    </Card>
+    </CollapsibleCard>
   )
 }

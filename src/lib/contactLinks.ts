@@ -95,3 +95,36 @@ export function isApplePlatform(): boolean {
 export function defaultMapsHref(address: string): string {
   return isApplePlatform() ? mapsAppleHref(address) : mapsGoogleHref(address)
 }
+
+export type MapsPlatform = 'apple' | 'android' | 'other'
+
+export type MapsAppChoice = { id: 'apple' | 'google' | 'waze' | 'geo'; label: string; href: string }
+
+export function mapsPlatformFromUserAgent(userAgent: string): MapsPlatform {
+  if (/Android/i.test(userAgent)) return 'android'
+  if (/Mac|iPhone|iPad|iPod/i.test(userAgent)) return 'apple'
+  return 'other'
+}
+
+export function currentMapsPlatform(): MapsPlatform {
+  if (typeof navigator === 'undefined') return 'other'
+  // Android d'abord : `navigator.platform` peut annoncer autre chose que le système réel.
+  if (mapsPlatformFromUserAgent(navigator.userAgent) === 'android') return 'android'
+  return isApplePlatform() ? 'apple' : 'other'
+}
+
+/**
+ * Applications de cartes proposées pour une adresse. Un site ne peut pas ouvrir le
+ * sélecteur du système, sauf Android avec un lien `geo:` (« Autre application »).
+ */
+export function mapsAppChoices(address: string, platform: MapsPlatform): MapsAppChoice[] {
+  const google: MapsAppChoice = { id: 'google', label: 'Google Maps', href: mapsGoogleHref(address) }
+  const waze: MapsAppChoice = { id: 'waze', label: 'Waze', href: wazeHref(address) }
+  if (platform === 'apple') {
+    return [{ id: 'apple', label: 'Plans', href: mapsAppleHref(address) }, google, waze]
+  }
+  if (platform === 'android') {
+    return [google, waze, { id: 'geo', label: 'Autre application', href: `geo:0,0?q=${encodeURIComponent(address)}` }]
+  }
+  return [google, waze]
+}

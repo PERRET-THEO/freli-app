@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { displayStatus, formatMoney, KIND_LABELS, todayIso } from '../../lib/salesDocuments'
@@ -14,7 +15,12 @@ type Props = {
  * Devis & factures rattachés au projet (fiche projet, colonne latérale).
  * Un devis accepté fixe le prix du projet ; le paiement en ligne crée la facture.
  */
-export function ProjectSalesDocumentsSection({ agencyId, projectId, clientId }: Props) {
+export function ProjectSalesDocumentsSection({
+  agencyId,
+  projectId,
+  clientId,
+  className = 'mt-5 border-t border-[var(--border)] pt-4',
+}: Props & { className?: string }) {
   const [docs, setDocs] = useState<SalesDocumentListRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -40,22 +46,26 @@ export function ProjectSalesDocumentsSection({ agencyId, projectId, clientId }: 
   const newLink = (type: 'devis' | 'facture') => `/dashboard/documents/nouveau?type=${type}&${params.toString()}`
 
   return (
-    <div className="mt-5 border-t border-[var(--border)] pt-4" aria-label="Devis et factures du projet">
+    <div className={className} aria-label="Devis et factures du projet">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Devis &amp; factures</p>
         {clientId ? (
           <div className="flex gap-1.5">
             <Link
               to={newLink('devis')}
-              className="rounded-[var(--radius-sm)] border border-[var(--border)] px-2 py-1 text-xs font-medium text-[var(--ink)] transition hover:border-[var(--accent)]"
+              aria-label="Nouveau devis"
+              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--ink)] transition hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:min-h-8"
             >
-              + Devis
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              Devis
             </Link>
             <Link
               to={newLink('facture')}
-              className="rounded-[var(--radius-sm)] border border-[var(--border)] px-2 py-1 text-xs font-medium text-[var(--ink)] transition hover:border-[var(--accent)]"
+              aria-label="Nouvelle facture"
+              className="inline-flex min-h-11 items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--border)] px-2.5 text-xs font-medium text-[var(--ink)] transition hover:border-[var(--accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] sm:min-h-8"
             >
-              + Facture
+              <Plus className="h-3.5 w-3.5" aria-hidden />
+              Facture
             </Link>
           </div>
         ) : null}

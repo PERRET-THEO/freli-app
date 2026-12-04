@@ -5,6 +5,8 @@ type ProjectActionsMenuProps = {
   /** Bouton « ⋯ » : un clic dessus ne compte pas comme un clic extérieur. */
   triggerRef: RefObject<HTMLElement | null>
   className?: string
+  /** false quand « Copier le lien client » est déjà un bouton visible à côté du menu. */
+  showCopyLink?: boolean
   onClose: () => void
   onCopyLink: (token: string) => void
   onDelete: () => void
@@ -15,6 +17,7 @@ export function ProjectActionsMenu({
   token,
   triggerRef,
   className = '',
+  showCopyLink = true,
   onClose,
   onCopyLink,
   onDelete,
@@ -53,14 +56,16 @@ export function ProjectActionsMenu({
       >
         Voir le portail client
       </a>
-      <button
-        type="button"
-        role="menuitem"
-        className="w-full px-4 py-2 text-left text-sm font-body text-[var(--ink)] hover:bg-[var(--surface)]"
-        onClick={() => onCopyLink(token)}
-      >
-        Copier le lien client
-      </button>
+      {showCopyLink ? (
+        <button
+          type="button"
+          role="menuitem"
+          className="w-full px-4 py-2 text-left text-sm font-body text-[var(--ink)] hover:bg-[var(--surface)]"
+          onClick={() => onCopyLink(token)}
+        >
+          Copier le lien client
+        </button>
+      ) : null}
       <hr className="my-1 border-[var(--border)]" />
       <button
         type="button"

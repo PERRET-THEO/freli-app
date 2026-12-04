@@ -1,3 +1,4 @@
+import { Check, Circle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Card } from '../ui'
 import { displayDocumentFilename } from '../../lib/documentDisplay'
@@ -51,6 +52,8 @@ type ChecklistReviewPanelProps = {
   onReviewed: () => void | Promise<void>
   /** Si true, la notification de correction passe par le circuit relances IA. */
   aiRemindersEnabled?: boolean
+  /** Avancement des étapes visibles, affiché dans l'en-tête. */
+  progress?: { completed: number; total: number }
 }
 
 function SignatureProofBlock({ proof }: { proof: SignatureProof }) {
@@ -107,7 +110,7 @@ function DocumentOpenLink({ path, label }: { path: string; label: string }) {
 
   if (path.startsWith('http')) {
     return (
-      <a href={path} target="_blank" rel="noreferrer" className="text-xs font-body text-[var(--accent)] underline">
+      <a href={path} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)] underline">
         {label}
       </a>
     )
@@ -118,7 +121,7 @@ function DocumentOpenLink({ path, label }: { path: string; label: string }) {
       <button
         type="button"
         disabled={busy}
-        className="text-xs font-body text-[var(--accent)] underline disabled:opacity-60"
+        className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)] underline disabled:opacity-60"
         onClick={() => {
           setBusy(true)
           setError(null)
@@ -351,7 +354,7 @@ function ConvertToSecretButton({
             })
             .finally(() => setBusy(false))
         }}
-        className="text-xs font-body text-[var(--accent)] underline disabled:opacity-50"
+        className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)] underline disabled:opacity-50"
       >
         {busy ? 'Conversion…' : 'Convertir en secret'}
       </button>
@@ -500,7 +503,9 @@ function ReviewRow({
 
   return (
     <li
-      className={`rounded-[var(--radius-sm)] border border-[var(--border)] p-3 ${
+      id={`checklist-item-${item.id}`}
+      tabIndex={-1}
+      className={`scroll-mt-24 rounded-[var(--radius-sm)] border border-[var(--border)] p-3 outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
         hidden ? 'opacity-60' : ''
       }`}
     >
@@ -517,9 +522,12 @@ function ReviewRow({
               {badgeLabel}
             </span>
           ) : null}
-          <span className={item.completed ? 'text-[var(--mint-ink)]' : 'text-[var(--ink-muted)]'}>
-            {item.completed ? '✓' : '○'}
-          </span>
+          {item.completed ? (
+            <Check className="h-4 w-4 text-[var(--mint-ink)]" strokeWidth={2.5} aria-hidden />
+          ) : (
+            <Circle className="h-4 w-4 text-[var(--ink-muted)]" aria-hidden />
+          )}
+          <span className="sr-only">{item.completed ? 'Transmis' : 'Pas encore transmis'}</span>
         </div>
       </div>
 
@@ -568,7 +576,7 @@ function ReviewRow({
                 type="button"
                 onClick={handleReject}
                 disabled={busy || !note.trim()}
-                className="rounded-[var(--radius-xs)] border border-[var(--danger)] px-3 py-1.5 text-xs font-body font-medium text-[var(--danger)] transition hover:bg-[var(--danger-soft)] disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] px-3 text-xs font-body font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 disabled:opacity-50 sm:min-h-8 border border-[var(--danger)] text-[var(--danger)] hover:bg-[var(--danger-soft)]"
               >
                 {busyReject ? 'Envoi…' : 'Confirmer la correction'}
               </button>
@@ -584,7 +592,7 @@ function ReviewRow({
                   setNote('')
                 }}
                 disabled={busyReject}
-                className="rounded-[var(--radius-xs)] border border-[var(--border)] px-3 py-1.5 text-xs font-body text-[var(--ink-muted)] transition hover:border-[var(--accent)] disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] px-3 text-xs font-body font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 disabled:opacity-50 sm:min-h-8 border border-[var(--border)] text-[var(--ink-muted)] hover:border-[var(--accent)]"
               >
                 Annuler
               </button>
@@ -596,15 +604,16 @@ function ReviewRow({
               type="button"
               onClick={handleApprove}
               disabled={busy}
-              className="rounded-[var(--radius-xs)] bg-[var(--mint)] px-3 py-1.5 text-xs font-body font-medium text-white transition hover:brightness-95 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] px-3 text-xs font-body font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 disabled:opacity-50 sm:min-h-8 bg-[var(--mint-ink)] text-[var(--white)] hover:brightness-110"
             >
-              {busyApprove ? 'Validation…' : '✓ Valider'}
+              <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />
+              {busyApprove ? 'Validation…' : 'Valider'}
             </button>
             <button
               type="button"
               onClick={() => setShowRejectForm(true)}
               disabled={busy}
-              className="rounded-[var(--radius-xs)] border border-[var(--border)] px-3 py-1.5 text-xs font-body text-[var(--ink-soft)] transition hover:border-[var(--danger)] hover:text-[var(--danger)] disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-xs)] px-3 text-xs font-body transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-1 disabled:opacity-50 sm:min-h-8 border border-[var(--border)] text-[var(--ink-soft)] hover:border-[var(--danger)] hover:text-[var(--danger)]"
             >
               Demander une correction
             </button>
@@ -639,6 +648,7 @@ export function ChecklistReviewPanel({
   signatureProofs,
   onReviewed,
   aiRemindersEnabled = false,
+  progress,
 }: ChecklistReviewPanelProps) {
   const visibleIds = new Set(getVisibleItems(items).map((item) => item.id))
   const awaitingCount = items.filter(
@@ -648,15 +658,36 @@ export function ChecklistReviewPanel({
   const conditionalCount = items.filter(hasStoredCondition).length
 
   return (
-    <Card>
+    <Card id="project-checklist" className="scroll-mt-6">
       <div className="flex items-start justify-between gap-3">
         <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Checklist</h2>
         {awaitingCount > 0 ? (
-          <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--accent)]">
+          <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--accent-strong)]">
             {awaitingCount} à valider
           </span>
         ) : null}
       </div>
+
+      {progress && progress.total > 0 ? (
+        <div className="mt-3 flex items-center gap-3">
+          <div
+            className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--surface-warm)]"
+            role="progressbar"
+            aria-label="Avancement de la checklist"
+            aria-valuenow={Math.round((progress.completed / progress.total) * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div
+              className="h-full rounded-full bg-[var(--accent)]"
+              style={{ width: `${Math.round((progress.completed / progress.total) * 100)}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-xs font-body tabular-nums text-[var(--ink-muted)]">
+            {progress.completed}/{progress.total} étapes
+          </span>
+        </div>
+      ) : null}
 
       {reviewableCount > 0 ? (
         <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">

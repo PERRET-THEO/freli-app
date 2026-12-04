@@ -5,7 +5,9 @@ import {
   isNavigableAddress,
   isValidContactEmail,
   mailtoHref,
+  mapsAppChoices,
   mapsAppleHref,
+  mapsPlatformFromUserAgent,
   mapsGoogleHref,
   normalizeContactPhone,
   parseAgencyPhone,
@@ -77,5 +79,35 @@ describe('contactLinks', () => {
     expect(wazeHref(address)).toBe(
       `https://waze.com/ul?q=${encodeURIComponent(address)}&navigate=yes`,
     )
+  })
+
+  it('propose Plans, Google Maps et Waze sur un appareil Apple', () => {
+    const choices = mapsAppChoices('1 rue de Paris, 75001, Paris', 'apple')
+
+    expect(choices.map((choice) => choice.label)).toEqual(['Plans', 'Google Maps', 'Waze'])
+    expect(choices[0].href).toBe(mapsAppleHref('1 rue de Paris, 75001, Paris'))
+  })
+
+  it('propose aussi les autres applis installées sur Android, via le lien geo:', () => {
+    const choices = mapsAppChoices('1 rue de Paris', 'android')
+
+    expect(choices.map((choice) => choice.label)).toEqual(['Google Maps', 'Waze', 'Autre application'])
+    expect(choices[2].href).toBe(`geo:0,0?q=${encodeURIComponent('1 rue de Paris')}`)
+  })
+
+  it('propose Google Maps et Waze ailleurs', () => {
+    expect(mapsAppChoices('1 rue de Paris', 'other').map((choice) => choice.label)).toEqual([
+      'Google Maps',
+      'Waze',
+    ])
+  })
+
+  it('reconnaît la plateforme depuis le user agent', () => {
+    expect(
+      mapsPlatformFromUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15'),
+    ).toBe('apple')
+    expect(mapsPlatformFromUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBe('apple')
+    expect(mapsPlatformFromUserAgent('Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0')).toBe('android')
+    expect(mapsPlatformFromUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0')).toBe('other')
   })
 })

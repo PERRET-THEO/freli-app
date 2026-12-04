@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Card } from '../ui'
+import { Button, CollapsibleCard } from '../ui'
 import { formatRelative } from '../../lib/formatRelative'
 import {
   isRateLimitAiMessage,
@@ -273,18 +273,33 @@ export function ExtractionReviewPanel({
   if (!loaded || extractions.length === 0) return null
 
   const pendingCount = extractions.filter((e) => e.status === 'pending_review').length
+  const processingCount = extractions.filter((e) => e.status === 'processing').length
+  const failedCount = extractions.filter((e) => e.status === 'failed').length
+  const doneCount = extractions.filter((e) => e.status === 'validated' || e.status === 'rejected').length
+  const summary = [
+    pendingCount ? `${pendingCount} à vérifier` : null,
+    processingCount ? `${processingCount} en cours d’analyse` : null,
+    failedCount ? `${failedCount} document${failedCount > 1 ? 's' : ''} non reconnu${failedCount > 1 ? 's' : ''}` : null,
+    doneCount ? `${doneCount} traité${doneCount > 1 ? 's' : ''}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
-    <Card>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Données extraites</h2>
-        {pendingCount > 0 ? (
-          <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--accent)]">
+    <CollapsibleCard
+      id="project-extractions"
+      title="Données extraites"
+      summary={summary}
+      defaultOpen={pendingCount > 0 || processingCount > 0}
+      badge={
+        pendingCount > 0 ? (
+          <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--accent-strong)]">
             {pendingCount} à valider
           </span>
-        ) : null}
-      </div>
-      <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">
+        ) : null
+      }
+    >
+      <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
         Champs détectés par l&apos;IA dans les documents uploadés. Vérifiez et corrigez avant
         validation : rien n&apos;est écrit dans la fiche client sans votre accord. Le pourcentage
         indique la confiance estimée par champ.
@@ -299,6 +314,6 @@ export function ExtractionReviewPanel({
           />
         ))}
       </div>
-    </Card>
+    </CollapsibleCard>
   )
 }

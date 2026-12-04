@@ -43,7 +43,7 @@ describe('ProjectSalesDocumentsSection', () => {
     )
     expect(await screen.findByText(/Un devis accepté fixe le prix du projet/)).toBeTruthy()
     expect(api.listSalesDocuments).toHaveBeenCalledWith('ag-1', { projectId: 'p1' })
-    const devis = screen.getByRole('link', { name: '+ Devis' }).getAttribute('href') ?? ''
+    const devis = screen.getByRole('link', { name: 'Nouveau devis' }).getAttribute('href') ?? ''
     expect(devis).toContain('type=devis')
     expect(devis).toContain('projet=p1')
     expect(devis).toContain('client=c1')
@@ -72,6 +72,6 @@ describe('ProjectSalesDocumentsSection', () => {
       </MemoryRouter>,
     )
     expect(await screen.findByText(/Rattachez ce projet à une fiche client/)).toBeTruthy()
-    expect(screen.queryByRole('link', { name: '+ Devis' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Nouveau devis' })).toBeNull()
   })
 })

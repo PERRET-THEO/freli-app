@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
+import { AddressMapsLink } from './AddressMapsLink'
 import {
-  defaultMapsHref,
   formatClientAddress,
   formatPhoneDisplay,
   isNavigableAddress,
@@ -14,6 +14,8 @@ type ClientContactBlockProps = {
   phone?: string | null
   address?: ClientAddressParts | null
   companyName?: string | null
+  /** Intitulé au-dessus des coordonnées ; null quand la carte parente a déjà un titre. */
+  label?: string | null
 }
 
 function ContactRow({
@@ -36,15 +38,16 @@ export function ClientContactBlock({
   phone,
   address,
   companyName,
+  label = 'Contact',
 }: ClientContactBlockProps) {
   const fullAddress = address ? formatClientAddress(address) : null
   const navigable = address ? isNavigableAddress(address) : false
   const phoneDisplay = formatPhoneDisplay(phone)
 
   return (
-    <div className="border-b border-[var(--border)] pb-5">
-      <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Contact</p>
-      <dl className="mt-3 space-y-2">
+    <div>
+      {label ? <p className="text-xs font-body font-medium text-[var(--ink-soft)]">{label}</p> : null}
+      <dl className={label ? 'mt-3 space-y-2' : 'mt-2 space-y-1'}>
         {companyName ? (
           <ContactRow label="Entreprise">
             <span className="font-semibold text-[var(--ink)]">{companyName}</span>
@@ -70,24 +73,11 @@ export function ClientContactBlock({
         ) : null}
         {fullAddress ? (
           <ContactRow label="Adresse">
-            <div className="space-y-2">
-              {navigable ? (
-                <>
-                  <p className="break-words">{fullAddress}</p>
-                  <a
-                    href={defaultMapsHref(fullAddress)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Itinéraire vers ${fullAddress}`}
-                    className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-3 text-xs font-body font-semibold text-[var(--ink-soft)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                  >
-                    Itinéraire
-                  </a>
-                </>
-              ) : (
-                <span className="break-words text-[var(--ink-muted)]">{fullAddress}</span>
-              )}
-            </div>
+            {navigable ? (
+              <AddressMapsLink address={fullAddress} />
+            ) : (
+              <span className="break-words text-[var(--ink-muted)]">{fullAddress}</span>
+            )}
           </ContactRow>
         ) : null}
       </dl>

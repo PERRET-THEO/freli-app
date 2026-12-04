@@ -20,6 +20,11 @@ type SmartRemindersPanelProps = {
   initialReminders?: SmartReminderRecord[]
   onSent?: () => void
   onRequestGenerate?: () => void | Promise<void>
+  /**
+   * Rendu intégré au bloc « Relances » de la fiche projet : sans carte ni titre,
+   * et sans la liste des relances envoyées (déjà dans l'historique).
+   */
+  embedded?: boolean
 }
 
 function DraftCard({
@@ -119,6 +124,7 @@ export function SmartRemindersPanel({
   initialReminders,
   onSent,
   onRequestGenerate,
+  embedded = false,
 }: SmartRemindersPanelProps) {
   const [reminders, setReminders] = useState<SmartReminderRecord[]>(initialReminders ?? [])
   const [loaded, setLoaded] = useState(false)
@@ -232,16 +238,22 @@ export function SmartRemindersPanel({
   if (!aiEnabled) return null
   if (!loaded && reminders.length === 0) return null
 
+  const Wrapper = embedded ? 'div' : Card
+
   return (
-    <Card>
-      <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
-        Relances intelligentes
-      </h2>
-      <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">
-        Contenu adapté au comportement email et portail du client (non ouvert, ouvert/cliqué,
-        étape bloquante). Le déclenchement suit vos règles de délai — l&apos;IA ne rédige que le
-        contenu.
-      </p>
+    <Wrapper>
+      {embedded ? null : (
+        <>
+          <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
+            Relances intelligentes
+          </h2>
+          <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">
+            Contenu adapté au comportement email et portail du client (non ouvert, ouvert/cliqué,
+            étape bloquante). Le déclenchement suit vos règles de délai — l&apos;IA ne rédige que le
+            contenu.
+          </p>
+        </>
+      )}
 
       {generating || hasGenerating ? (
         <p className="mt-4 text-sm font-body text-[var(--ink-muted)]" role="status">
@@ -261,17 +273,25 @@ export function SmartRemindersPanel({
           ))}
         </div>
       ) : generating || hasGenerating ? null : (
-        <div className="mt-4 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] bg-[var(--surface-warm)]/50 p-4">
-          <p className="text-sm font-body text-[var(--ink-soft)]">
-            Aucune relance IA en attente. La prochaine sera générée automatiquement après le délai
-            configuré, ou vous pouvez en créer une maintenant.
+        <div
+          className={
+            embedded
+              ? 'mt-3'
+              : 'mt-4 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] bg-[var(--surface-warm)]/50 p-4'
+          }
+        >
+          <p className={`font-body text-[var(--ink-soft)] ${embedded ? 'text-xs' : 'text-sm'}`}>
+            {embedded
+              ? 'Aucune relance IA en attente : la prochaine sera rédigée après le délai configuré.'
+              : 'Aucune relance IA en attente. La prochaine sera générée automatiquement après le délai configuré, ou vous pouvez en créer une maintenant.'}
           </p>
           <span
-            className="mt-3 inline-block"
+            className={embedded ? 'mt-3 block' : 'mt-3 inline-block'}
             title={generateDisabledReason ?? undefined}
           >
             <Button
               variant="secondary"
+              className={embedded ? 'min-h-11 w-full !py-2 sm:min-h-10' : ''}
               onClick={handleGenerateNow}
               disabled={generating || noClientAction}
             >
@@ -289,7 +309,7 @@ export function SmartRemindersPanel({
         </div>
       )}
 
-      {sent.length > 0 ? (
+      {sent.length > 0 && !embedded ? (
         <div className="mt-5 border-t border-[var(--border)] pt-4">
           <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Relances IA envoyées</p>
           <ul className="mt-2 space-y-2">
@@ -313,6 +333,6 @@ export function SmartRemindersPanel({
           </ul>
         </div>
       ) : null}
-    </Card>
+    </Wrapper>
   )
 }
