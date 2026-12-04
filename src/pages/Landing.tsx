@@ -496,7 +496,7 @@ export function Landing() {
                     ))}
                   </div>
 
-                  <div className="rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-gradient-to-br from-[var(--white)] to-[var(--accent-soft)] p-3">
+                  <div className="rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-gradient-to-br from-[var(--white)] to-[var(--accent-soft)] p-3">
                     <div className="mb-3 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent)] font-display text-xs font-bold text-[var(--white)]">
@@ -631,7 +631,7 @@ export function Landing() {
             </div>
 
             <motion.div
-              className="pointer-events-none absolute inset-x-2 -bottom-6 z-10 mx-auto flex max-w-md items-center gap-3 rounded-full border border-[var(--accent)]/30 bg-[var(--ink-soft)] px-4 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.4)] backdrop-blur"
+              className="pointer-events-none absolute inset-x-2 -bottom-6 z-10 mx-auto flex max-w-md items-center gap-3 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--ink-soft)] px-4 py-2.5 shadow-[0_12px_32px_rgba(0,0,0,0.4)] backdrop-blur"
               initial={reduceMotion ? false : { opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.4 }}
@@ -681,7 +681,7 @@ export function Landing() {
 
               <div className="flex flex-col items-center">
                 <div className="hidden h-16 w-[2px] bg-gradient-to-b from-transparent via-[var(--accent)] to-transparent md:block" />
-                <span className="rounded-full border border-[var(--accent)]/50 bg-[var(--accent-soft)] px-4 py-1.5 font-display text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--accent)]">
+                <span className="rounded-full border border-[color:color-mix(in_srgb,var(--accent)_50%,transparent)] bg-[var(--accent-soft)] px-4 py-1.5 font-display text-xs font-extrabold uppercase tracking-[0.16em] text-[var(--accent)]">
                   → Vous récupérez
                 </span>
                 <div className="hidden h-16 w-[2px] bg-gradient-to-b from-transparent via-[var(--accent)] to-transparent md:block" />
@@ -710,7 +710,7 @@ export function Landing() {
             <div className="mt-8 grid gap-6 md:grid-cols-2 md:gap-8">
               <div className="rounded-[var(--radius-lg)] border border-[rgba(255,255,255,0.06)] bg-[rgba(0,0,0,0.25)] p-5 text-left">
                 <div className="flex items-center gap-3">
-                  <div className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--amber)]/20 text-[var(--amber)]">
+                  <div className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[color:color-mix(in_srgb,var(--amber)_20%,transparent)] text-[var(--amber)]">
                     <comparison.before.icon className="h-4 w-4" aria-hidden />
                   </div>
                   <h3 className="font-display text-lg font-bold text-[var(--white)]">
@@ -723,7 +723,7 @@ export function Landing() {
                       key={it}
                       className="flex items-start gap-2 text-[13px] font-body leading-relaxed text-[rgba(253,252,250,0.85)]"
                     >
-                      <span className="mt-[1px] flex h-4 w-4 flex-none items-center justify-center rounded-full bg-[var(--amber)]/20 text-[10px] font-bold text-[var(--amber)]">
+                      <span className="mt-[1px] flex h-4 w-4 flex-none items-center justify-center rounded-full bg-[color:color-mix(in_srgb,var(--amber)_20%,transparent)] text-[10px] font-bold text-[var(--amber)]">
                         ✗
                       </span>
                       <span>{it}</span>
@@ -732,7 +732,7 @@ export function Landing() {
                 </ul>
               </div>
 
-              <div className="rounded-[var(--radius-lg)] border border-[var(--accent)]/40 bg-gradient-to-br from-[rgba(90,110,255,0.18)] to-[rgba(0,0,0,0.35)] p-5 text-left shadow-[0_8px_32px_rgba(90,110,255,0.15)]">
+              <div className="rounded-[var(--radius-lg)] border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-gradient-to-br from-[rgba(90,110,255,0.18)] to-[rgba(0,0,0,0.35)] p-5 text-left shadow-[0_8px_32px_rgba(90,110,255,0.15)]">
                 <div className="flex items-center gap-3">
                   <div className="inline-flex h-9 w-9 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--accent-soft)] text-[var(--accent)]">
                     <comparison.after.icon className="h-4 w-4" aria-hidden />
@@ -747,7 +747,7 @@ export function Landing() {
                       key={it}
                       className="flex items-start gap-2 text-[13px] font-body leading-relaxed text-[var(--white)]"
                     >
-                      <span className="mt-[1px] flex h-4 w-4 flex-none items-center justify-center rounded-full bg-[var(--mint)]/25 text-[10px] font-bold text-[var(--mint)]">
+                      <span className="mt-[1px] flex h-4 w-4 flex-none items-center justify-center rounded-full bg-[color:color-mix(in_srgb,var(--mint)_25%,transparent)] text-[10px] font-bold text-[var(--mint)]">
                         ✓
                       </span>
                       <span>{it}</span>
@@ -796,7 +796,7 @@ export function Landing() {
                     <p className="mt-3 text-sm font-body leading-relaxed text-[var(--ink-muted)]">
                       {feature.text}
                     </p>
-                    <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-[var(--mint)]/20 px-3 py-1 text-xs font-display font-bold text-[var(--ink)]">
+                    <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-[color:color-mix(in_srgb,var(--mint)_20%,transparent)] px-3 py-1 text-xs font-display font-bold text-[var(--ink)]">
                       {feature.gain}
                     </p>
                   </div>

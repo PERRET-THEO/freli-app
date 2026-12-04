@@ -235,7 +235,7 @@ export function Pricing() {
           <label
             className={`mt-8 flex cursor-pointer items-start gap-3 rounded-[var(--radius-md)] border p-4 transition-colors duration-200 ${
               includeAi
-                ? 'border-[var(--accent)] bg-[rgba(91,110,245,0.28)] ring-1 ring-[var(--accent)]/40'
+                ? 'border-[var(--accent)] bg-[rgba(91,110,245,0.28)] ring-1 ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]'
                 : 'border-[var(--ink-soft)] bg-[rgba(0,0,0,0.2)]'
             }`}
           >

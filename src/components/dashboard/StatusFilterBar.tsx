@@ -54,7 +54,7 @@ export function StatusFilterBar({
 
   return (
     <div
-      className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-1 sm:px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       role="radiogroup"
       aria-label="Filtrer les projets"
     >
@@ -76,7 +76,7 @@ export function StatusFilterBar({
             className={`nav-filter-pill shrink-0 rounded-full px-3 py-1.5 text-sm font-body transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] ${
               selected
                 ? 'bg-[var(--accent)] font-semibold text-[var(--white)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]'
-                : 'border border-[var(--border)] bg-[var(--white)] text-[var(--ink-soft)] hover:border-[var(--accent)]/40 hover:text-[var(--ink)]'
+                : 'border border-[var(--border)] bg-[var(--white)] text-[var(--ink-soft)] hover:border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] hover:text-[var(--ink)]'
             }`}
           >
             <span className="sm:hidden">{FILTER_SHORT_LABELS[key]}</span>

@@ -93,11 +93,11 @@ export const FOOTER_NAV: NavDestination[] = [
 export const MOBILE_PRIMARY_NAV: NavDestination[] = [
   PRIMARY_NAV[0],
   PRIMARY_NAV[1],
-  PRIMARY_NAV[3],
+  PRIMARY_NAV[2],
 ]
 
 export const MOBILE_MORE_NAV: NavDestination[] = [
-  PRIMARY_NAV[2],
+  PRIMARY_NAV[3],
   PRIMARY_NAV[4],
   FOOTER_NAV[0],
 ]

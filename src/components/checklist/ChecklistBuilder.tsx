@@ -186,7 +186,7 @@ export function ChecklistBuilder({
       ) : null}
 
       {items.some((item) => item.type === 'signature' && !item.contractSource) ? (
-        <p className="mt-2 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-3 py-2 text-xs font-body text-[var(--amber-ink)]">
+        <p className="mt-2 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_40%,transparent)] bg-[var(--amber-soft)] px-3 py-2 text-xs font-body text-[var(--amber-ink)]">
           Configurez le contrat pour chaque étape « Contrat à signer » ci-dessous.
         </p>
       ) : null}

@@ -31,7 +31,7 @@ export function TemplatesTabNav({ activeTab, onTabChange }: TemplatesTabNavProps
         ))}
       </div>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto pb-1 md:hidden">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-8 sm:px-8 md:hidden">
         {TABS.map((tab) => (
           <button
             key={tab.id}

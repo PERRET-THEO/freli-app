@@ -35,8 +35,8 @@ export function ContractGenerationStepper({ activeStep, uiPhase }: ContractGener
             uiPhase === 'draft'
               ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)]'
               : uiPhase === 'reviewable'
-                ? 'border-[var(--amber)]/30 bg-[var(--amber-soft)]/20 text-[var(--ink)]'
-                : 'border-[var(--mint)]/30 bg-[var(--mint-soft)]/30 text-[var(--ink)]'
+                ? 'border-[color:color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--amber-soft)_20%,transparent)] text-[var(--ink)]'
+                : 'border-[color:color-mix(in_srgb,var(--mint)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--mint-soft)_30%,transparent)] text-[var(--ink)]'
 
           return (
             <li key={step.id} className="flex min-w-0 flex-1 items-center gap-1">
@@ -45,7 +45,7 @@ export function ContractGenerationStepper({ activeStep, uiPhase }: ContractGener
                   active
                     ? 'border-[var(--accent)] bg-[var(--accent-soft)] font-medium text-[var(--accent)]'
                     : done
-                      ? 'border-[var(--mint)]/40 bg-[var(--mint-soft)]/40 text-[var(--mint-ink)]'
+                      ? 'border-[color:color-mix(in_srgb,var(--mint)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--mint-soft)_40%,transparent)] text-[var(--mint-ink)]'
                       : phaseClass
                 }`}
                 aria-current={active ? 'step' : undefined}

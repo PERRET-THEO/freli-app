@@ -1110,6 +1110,7 @@ export function ProjectDetail() {
                     <SmartRemindersPanel
                       key={smartRemindersKey}
                       embedded
+                      autoPaused={unreachableClient}
                       projectId={project.id}
                       aiEnabled={aiRemindersEnabled}
                       clientActionLabels={clientActionLabels}
@@ -1547,7 +1548,7 @@ export function ProjectDetail() {
       {toast ? (
         <div
           role="status"
-          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2.5 text-sm font-body text-[var(--white)] shadow-lg"
+          className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2.5 md:bottom-6 text-sm font-body text-[var(--white)] shadow-lg"
         >
           {toast}
         </div>

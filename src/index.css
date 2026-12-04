@@ -134,6 +134,49 @@ body {
   padding-right: var(--safe-right);
 }
 
+/* Espace pro sur mobile : seule la zone <main> défile ; la page entière ne rebondit pas
+   (sinon la barre de navigation du bas remonte avec elle). */
+html:has([data-app-shell]) {
+  overscroll-behavior-y: none;
+}
+
+/* iOS zoome sur un champ dont le texte fait moins de 16 px, et la page se décale. */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
+/*
+ * Bulle Crisp dans l'espace pro sur mobile : posée juste au-dessus de l'onglet « Plus »
+ * (centre mesuré par MobileBottomNav), jamais sur la barre du bas. 27px = moitié du
+ * lanceur Crisp mobile (54px). On ne touche pas à la fenêtre de chat ouverte.
+ */
+@media (max-width: 767.98px) {
+  html:has([data-app-shell]) #crisp-chatbox [data-maximized='false'] {
+    bottom: calc(var(--mobile-nav-height, 4.125rem) + 0.75rem) !important;
+    right: calc(var(--mobile-more-center-right, 2.75rem) - 27px) !important;
+    transition: opacity 150ms ease;
+  }
+
+  /* La fin de chaque page reste lisible sous la bulle. */
+  html:has(#crisp-chatbox) [data-app-shell] main {
+    padding-bottom: 6rem;
+  }
+
+  /* Menu « Plus », fenêtres et barre d'actions fixe : la bulle s'efface pour ne rien masquer. */
+  html[data-mobile-more-open] #crisp-chatbox [data-maximized='false'],
+  html:has([aria-modal='true']) #crisp-chatbox [data-maximized='false'],
+  html:has([data-app-shell] [role='dialog']) #crisp-chatbox [data-maximized='false'],
+  html:has([data-mobile-dock]) #crisp-chatbox [data-maximized='false'] {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
 #root {
   min-height: 100%;
   min-height: 100dvh;

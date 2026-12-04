@@ -274,10 +274,10 @@ export function GeneratedDocumentEditor({
 
   const shellClass =
     uiPhase === 'draft'
-      ? 'border-[var(--border)] bg-[var(--surface)]/40'
+      ? 'border-[var(--border)] bg-[color:color-mix(in_srgb,var(--surface)_40%,transparent)]'
       : uiPhase === 'reviewable'
-        ? 'border-[var(--amber)]/25 bg-[var(--amber-soft)]/5'
-        : 'border-[var(--mint)]/25 bg-[var(--white)]'
+        ? 'border-[color:color-mix(in_srgb,var(--amber)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--amber-soft)_5%,transparent)]'
+        : 'border-[color:color-mix(in_srgb,var(--mint)_25%,transparent)] bg-[var(--white)]'
 
   return (
     <div className={`w-full min-w-0 rounded-[var(--radius-sm)] border p-3 sm:p-4 ${shellClass}`}>
@@ -402,7 +402,7 @@ export function GeneratedDocumentEditor({
       ) : null}
 
       {isDraft ? (
-        <div className="fixed inset-x-0 bottom-[var(--mobile-nav-height,3.75rem)] z-40 md:hidden">
+        <div data-mobile-dock className="fixed inset-x-0 bottom-[var(--mobile-nav-height,3.75rem)] z-40 md:hidden">
           <ContractReviewRail
             flaggedSections={flaggedSections}
             reviewCount={flaggedSections.length}

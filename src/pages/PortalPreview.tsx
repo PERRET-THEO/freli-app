@@ -58,7 +58,7 @@ export function PortalPreview() {
 
   return (
     <div className="min-h-dvh bg-[var(--surface)]" style={themeStyle as CSSProperties}>
-      <div className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--white)]/95 backdrop-blur-md">
+      <div className="sticky top-0 z-50 border-b border-[var(--border)] bg-[color:color-mix(in_srgb,var(--white)_95%,transparent)] backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-2">
           <p className="font-body text-xs text-[var(--ink-muted)]">Mode aperçu</p>
           <div className="flex rounded-[var(--radius-sm)] border border-[var(--border)] p-0.5">
@@ -92,7 +92,7 @@ export function PortalPreview() {
           viewport === 'mobile' ? 'max-w-[390px]' : 'max-w-2xl'
         }`}
       >
-        <header className="sticky top-10 z-40 border-b border-[var(--border)] bg-[var(--white)]/95 backdrop-blur-md">
+        <header className="sticky top-10 z-40 border-b border-[var(--border)] bg-[color:color-mix(in_srgb,var(--white)_95%,transparent)] backdrop-blur-md">
           <div className="flex items-center justify-between px-4 py-3 sm:px-6">
             <div className="flex items-center gap-3">
               {data.logoUrl ? (

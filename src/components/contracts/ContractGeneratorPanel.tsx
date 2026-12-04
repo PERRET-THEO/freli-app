@@ -156,7 +156,7 @@ export function ContractGeneratorPanel({
 
       {generationPhase === 'thinking' ? <ContractGenerationSkeleton /> : null}
       {generationPhase === 'error' && errorMsg ? (
-        <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)]/30 p-3">
+        <div className="mt-3 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--amber-soft)_30%,transparent)] p-3">
           <p className="text-sm font-body text-[var(--danger)]">{errorMsg}</p>
           <Button
             variant="secondary"

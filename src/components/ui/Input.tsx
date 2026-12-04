@@ -10,7 +10,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
   ref,
 ) {
   const borderCls = invalid
-    ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[var(--danger)]/30'
+    ? 'border-[var(--danger)] focus:border-[var(--danger)] focus:ring-[color:color-mix(in_srgb,var(--danger)_30%,transparent)]'
     : 'border-[var(--border)] focus:border-[var(--accent)] focus:ring-[var(--accent-soft)]'
   return (
     <input

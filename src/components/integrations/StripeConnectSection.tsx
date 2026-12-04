@@ -33,7 +33,7 @@ export function StripeConnectSection({
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-xs font-body font-medium ${
                     !stripeCheckoutReady
-                      ? 'bg-[var(--amber)]/15 text-[var(--amber-ink)]'
+                      ? 'bg-[color:color-mix(in_srgb,var(--amber)_15%,transparent)] text-[var(--amber-ink)]'
                       : 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
                   }`}
                 >

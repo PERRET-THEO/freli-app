@@ -25,6 +25,8 @@ type SmartRemindersPanelProps = {
    * et sans la liste des relances envoyées (déjà dans l'historique).
    */
   embedded?: boolean
+  /** Relances automatiques suspendues (client injoignable) : ne pas en promettre une prochaine. */
+  autoPaused?: boolean
 }
 
 function DraftCard({
@@ -64,7 +66,7 @@ function DraftCard({
   }
 
   return (
-    <div className="rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-[var(--accent-soft)]/30 p-3">
+    <div className="rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_30%,transparent)] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-body font-medium text-[var(--accent)]">
           Brouillon · {BEHAVIOR_LABELS[reminder.behavior_category]}
@@ -125,6 +127,7 @@ export function SmartRemindersPanel({
   onSent,
   onRequestGenerate,
   embedded = false,
+  autoPaused = false,
 }: SmartRemindersPanelProps) {
   const [reminders, setReminders] = useState<SmartReminderRecord[]>(initialReminders ?? [])
   const [loaded, setLoaded] = useState(false)
@@ -277,12 +280,14 @@ export function SmartRemindersPanel({
           className={
             embedded
               ? 'mt-3'
-              : 'mt-4 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] bg-[var(--surface-warm)]/50 p-4'
+              : 'mt-4 rounded-[var(--radius-sm)] border border-dashed border-[var(--border)] bg-[color:color-mix(in_srgb,var(--surface-warm)_50%,transparent)] p-4'
           }
         >
           <p className={`font-body text-[var(--ink-soft)] ${embedded ? 'text-xs' : 'text-sm'}`}>
             {embedded
-              ? 'Aucune relance IA en attente : la prochaine sera rédigée après le délai configuré.'
+              ? autoPaused
+                ? 'Aucune relance IA en attente : rien ne partira automatiquement tant que les relances sont suspendues.'
+                : 'Aucune relance IA en attente : la prochaine sera rédigée après le délai configuré.'
               : 'Aucune relance IA en attente. La prochaine sera générée automatiquement après le délai configuré, ou vous pouvez en créer une maintenant.'}
           </p>
           <span

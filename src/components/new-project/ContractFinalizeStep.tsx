@@ -59,7 +59,7 @@ export function ContractFinalizeStep({
       </p>
 
       {contextStale && !generatedToken && !contractFinalized ? (
-        <div className="mt-4 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-4 py-3">
+        <div className="mt-4 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_40%,transparent)] bg-[var(--amber-soft)] px-4 py-3">
           <p className="text-sm font-body text-[var(--amber-ink)]">
             La checklist ou le brief a changé depuis la dernière génération. Régénérez le
             contrat pour intégrer ces éléments.

@@ -243,7 +243,7 @@ export function WebhooksSection({
       )}
 
       {revealedSecret && (
-        <div className="mt-4 rounded-[var(--radius-sm)] border border-[var(--mint)]/40 bg-[var(--mint-soft)] p-3">
+        <div className="mt-4 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--mint)_40%,transparent)] bg-[var(--mint-soft)] p-3">
           <p className="text-xs font-body font-medium text-[var(--ink)]">
             Secret de signature (copiez-le maintenant, il ne sera plus affiché) :
           </p>

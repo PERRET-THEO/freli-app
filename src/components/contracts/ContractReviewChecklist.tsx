@@ -40,7 +40,7 @@ export function ContractReviewChecklist({
 
   return (
     <div
-      className="rounded-[var(--radius-sm)] border border-[var(--amber)]/30 bg-[var(--amber-soft)]/10 p-4"
+      className="rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--amber-soft)_10%,transparent)] p-4"
       role="region"
       aria-labelledby="review-checklist-title"
     >

@@ -48,7 +48,7 @@ export function TemplateItemCard({
     <div className="relative min-w-0">
       <div
         className={`min-w-0 overflow-hidden rounded-[var(--radius-lg)] bg-[var(--white)] p-4 shadow-[0_2px_16px_rgba(13,15,20,0.06),0_0_0_1px_rgba(13,15,20,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(13,15,20,0.08),0_0_0_1px_rgba(13,15,20,0.06)] sm:p-5 ${
-          highlighted ? 'ring-1 ring-[var(--accent)]/20' : ''
+          highlighted ? 'ring-1 ring-[color:color-mix(in_srgb,var(--accent)_20%,transparent)]' : ''
         }`}
       >
         <div className="flex items-start gap-3">

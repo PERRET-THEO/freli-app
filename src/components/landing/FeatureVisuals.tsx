@@ -102,7 +102,7 @@ function SignaturePadVisual({ size = 'default' }: VisualProps) {
       <p className="mb-3 font-display text-[10px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
         Contrat · page 3
       </p>
-      <div className="rounded-md border border-dashed border-[var(--accent)]/40 bg-[var(--accent-soft)]/50 px-3 py-5">
+      <div className="rounded-md border border-dashed border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_50%,transparent)] px-3 py-5">
         <svg viewBox="0 0 160 36" className="mx-auto h-8 w-full text-[var(--ink)]" aria-hidden>
           <path
             d="M4 28 C 18 8, 28 32, 42 18 S 60 6, 78 22 S 110 34, 128 14 S 148 8, 156 20"
@@ -144,7 +144,7 @@ function ReminderToastVisual({ size = 'default' }: VisualProps) {
         </p>
         <p className="mt-2 font-display text-[9px] font-semibold text-[var(--accent)]">Envoyée · il y a 48h</p>
       </div>
-      <div className="mt-3 flex items-center gap-2 rounded-full border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-2.5 py-1.5">
+      <div className="mt-3 flex items-center gap-2 rounded-full border border-[color:color-mix(in_srgb,var(--accent)_20%,transparent)] bg-[var(--accent-soft)] px-2.5 py-1.5">
         <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--accent)]" />
         <span className="font-display text-[9px] font-bold text-[var(--ink)]">Aucune action requise</span>
       </div>
@@ -193,7 +193,7 @@ function CompanyAutofillVisual({ size = 'default' }: VisualProps) {
       <p className="mb-2 font-display text-[9px] font-bold uppercase tracking-wide text-[var(--ink-muted)]">
         Recherche d&apos;entreprise
       </p>
-      <div className="flex items-center gap-2 rounded-md border border-[var(--accent)]/40 bg-[var(--white)] px-2 py-2">
+      <div className="flex items-center gap-2 rounded-md border border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[var(--white)] px-2 py-2">
         <span className="text-[10px] text-[var(--ink-muted)]">⌕</span>
         <span className="font-body text-[10px] text-[var(--ink)]">Lumière</span>
         <span className="ml-auto h-3 w-0.5 animate-pulse bg-[var(--accent)]" />
@@ -250,7 +250,7 @@ function PaymentStepVisual({ size = 'default' }: VisualProps) {
           <p className="font-display text-[10px] font-bold text-[var(--ink)]">Lien Stripe envoyé</p>
           <p className="text-[9px] font-body text-[var(--ink-muted)]">En attente du règlement</p>
         </div>
-        <span className="rounded-full bg-[var(--amber)]/25 px-2 py-0.5 font-display text-[9px] font-bold text-[var(--ink)]">
+        <span className="rounded-full bg-[color:color-mix(in_srgb,var(--amber)_25%,transparent)] px-2 py-0.5 font-display text-[9px] font-bold text-[var(--ink)]">
           À payer
         </span>
       </div>
@@ -272,7 +272,7 @@ function BrandedPortalVisual({ size = 'default' }: VisualProps) {
               Design &amp; digital, sur-mesure
             </p>
           </div>
-          <span className="h-3 w-3 rounded-full bg-[var(--accent)] ring-2 ring-[var(--white)]/20" />
+          <span className="h-3 w-3 rounded-full bg-[var(--accent)] ring-2 ring-[color:color-mix(in_srgb,var(--white)_20%,transparent)]" />
         </div>
         <p className="mt-3 font-body text-[10px] leading-relaxed text-[rgba(253,252,250,0.85)]">
           Bienvenue — complétez votre onboarding en quelques minutes.
@@ -293,7 +293,7 @@ function AiExtractionVisual({ size = 'default' }: VisualProps) {
     <VisualFrame size={size}>
       <div className="mb-2 flex items-center justify-between">
         <p className="font-display text-[10px] font-bold text-[var(--ink)]">Extraction Kbis</p>
-        <span className="rounded-full bg-[var(--mint)]/20 px-1.5 py-0.5 font-display text-[8px] font-bold text-[var(--ink)]">
+        <span className="rounded-full bg-[color:color-mix(in_srgb,var(--mint)_20%,transparent)] px-1.5 py-0.5 font-display text-[8px] font-bold text-[var(--ink)]">
           À valider
         </span>
       </div>

@@ -110,7 +110,7 @@ export function LaunchComingSoon() {
         )}
       />
 
-      <header className="sticky top-0 z-40 border-b border-[transparent] bg-[var(--surface)]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[transparent] bg-[color:color-mix(in_srgb,var(--surface)_85%,transparent)] backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center px-4 py-3.5 sm:px-6">
           <LogoMark />
         </div>
@@ -234,7 +234,7 @@ export function LaunchComingSoon() {
                 {FAQ.map((entry) => (
                   <details
                     key={entry.question}
-                    className="group rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] px-5 py-4 transition hover:border-[var(--accent)]/40"
+                    className="group rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] px-5 py-4 transition hover:border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
                   >
                     <summary className="cursor-pointer list-none font-display text-base font-bold marker:content-none">
                       <span className="mr-2 inline-block text-[var(--accent)] transition-transform duration-200 group-open:rotate-90">

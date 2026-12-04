@@ -211,7 +211,7 @@ export function PdfSignaturePositionEditor({
   }
 
   return (
-    <div className="space-y-4 rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-[var(--accent-soft)]/15 p-4">
+    <div className="space-y-4 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_15%,transparent)] p-4">
       <div>
         <p className="font-display text-sm font-semibold text-[var(--ink)]">
           Positionner la signature sur le PDF

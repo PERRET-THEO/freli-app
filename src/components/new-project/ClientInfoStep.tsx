@@ -271,7 +271,7 @@ export function ClientInfoStep({
         <div className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-4 sm:p-5">
           <h3 className="font-display text-base font-semibold text-[var(--ink)]">Client</h3>
           {selectedClientId && selectedClientLabel ? (
-            <div className="mt-3 flex min-w-0 items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2">
+            <div className="mt-3 flex min-w-0 items-start gap-2 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-3 py-2">
               <p className="min-w-0 flex-1 break-words text-sm font-body text-[var(--ink)]">
                 {selectedClientLabel}
               </p>
@@ -340,7 +340,7 @@ export function ClientInfoStep({
           className={`rounded-[var(--radius-md)] border p-4 transition ring-offset-2 ${
             highlightConflict
               ? 'border-[var(--accent)] ring-2 ring-[var(--accent)]'
-              : 'border-[var(--amber)]/50'
+              : 'border-[color:color-mix(in_srgb,var(--amber)_50%,transparent)]'
           } bg-[var(--amber-soft)]`}
           role="status"
           aria-live="polite"
@@ -381,7 +381,7 @@ export function ClientInfoStep({
 
       {conflictDecision ? (
         <div
-          className="rounded-[var(--radius-md)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-4 py-3"
+          className="rounded-[var(--radius-md)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-4 py-3"
           role="status"
           aria-live="polite"
         >
@@ -471,7 +471,7 @@ export function ClientInfoStep({
           ) : (
             <>
               {clientMode === 'existing' && !readOnly ? (
-                <p className="rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3 py-2 text-xs font-body text-[var(--ink)]">
+                <p className="rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[var(--accent-soft)] px-3 py-2 text-xs font-body text-[var(--ink)]">
                   Les modifications seront enregistrées sur la fiche client.
                 </p>
               ) : null}

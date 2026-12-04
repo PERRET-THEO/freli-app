@@ -29,10 +29,10 @@ describe('navConfig', () => {
     expect(MOBILE_PRIMARY_NAV.map((item) => item.label)).toEqual([
       "Vue d'ensemble",
       'Clients',
-      'Modèles',
+      'Devis & factures',
     ])
     expect(MOBILE_MORE_NAV.map((item) => item.label)).toEqual([
-      'Devis & factures',
+      'Modèles',
       'Intégrations',
       'Paramètres',
     ])

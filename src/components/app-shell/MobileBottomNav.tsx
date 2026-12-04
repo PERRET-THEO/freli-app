@@ -5,6 +5,7 @@ import {
   MOBILE_MORE_NAV,
   MOBILE_PRIMARY_NAV,
   NEW_PROJECT_NAV,
+  type NavDestination,
 } from './navConfig'
 import { NavIcon } from './NavIcon'
 
@@ -14,6 +15,9 @@ function MobileMoreMenu() {
 
   useEffect(() => {
     if (!open) return
+    // La bulle Crisp se place au-dessus de « Plus » : on la masque tant que le menu est ouvert.
+    const root = document.documentElement
+    root.setAttribute('data-mobile-more-open', '')
     const close = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
@@ -25,11 +29,16 @@ function MobileMoreMenu() {
     return () => {
       document.removeEventListener('mousedown', close)
       document.removeEventListener('keydown', onKey)
+      root.removeAttribute('data-mobile-more-open')
     }
   }, [open])
 
   return (
-    <div ref={ref} className="relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center">
+    <div
+      ref={ref}
+      data-mobile-more
+      className="relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center"
+    >
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -48,7 +57,7 @@ function MobileMoreMenu() {
       {open ? (
         <div
           role="menu"
-          className="absolute bottom-full right-0 z-50 mb-2 w-44 rounded-[var(--radius-md)] border border-[var(--nav-border)] bg-[var(--nav-menu-bg)] py-1 shadow-lg"
+          className="absolute bottom-full right-3 z-50 mb-2 w-44 rounded-[var(--radius-md)] border border-[var(--nav-border)] bg-[var(--nav-menu-bg)] py-1 shadow-lg"
         >
           {MOBILE_MORE_NAV.map((item) => (
             <NavLink
@@ -67,6 +76,35 @@ function MobileMoreMenu() {
   )
 }
 
+function BottomNavLink({ item }: { item: NavDestination }) {
+  const visibleLabel = item.shortLabel ?? item.label
+  // Nom complet pour les lecteurs d'écran, seulement s'il contient le libellé visible (WCAG 2.5.3).
+  const ariaLabel =
+    visibleLabel !== item.label && item.label.toLowerCase().includes(visibleLabel.toLowerCase())
+      ? item.label
+      : undefined
+
+  return (
+    <NavLink
+      to={item.to}
+      end={item.end}
+      aria-label={ariaLabel}
+      className={({ isActive }) =>
+        `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] px-1 py-1.5 transition ${
+          isActive ? 'text-[var(--accent)]' : 'text-[var(--nav-fg-muted)]'
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <NavIcon icon={item.icon} size="sm" active={isActive} />
+          <span className="max-w-full truncate text-xs font-body font-semibold">{visibleLabel}</span>
+        </>
+      )}
+    </NavLink>
+  )
+}
+
 /** In-flow bottom nav (parent provides shrink-0). Avoids iOS standalone fixed-bottom gap. */
 export function MobileBottomNav() {
   const navRef = useRef<HTMLElement>(null)
@@ -75,16 +113,25 @@ export function MobileBottomNav() {
     const el = navRef.current
     if (!el) return
 
-    const syncHeight = () => {
-      document.documentElement.style.setProperty('--mobile-nav-height', `${el.offsetHeight}px`)
+    const root = document.documentElement
+    const sync = () => {
+      root.style.setProperty('--mobile-nav-height', `${el.offsetHeight}px`)
+      // Distance entre le bord droit et le centre de « Plus » : la bulle Crisp s'y aligne.
+      const more = el.querySelector<HTMLElement>('[data-mobile-more]')
+      if (more) {
+        const rect = more.getBoundingClientRect()
+        const centerRight = root.clientWidth - (rect.left + rect.width / 2)
+        root.style.setProperty('--mobile-more-center-right', `${Math.round(centerRight)}px`)
+      }
     }
-    syncHeight()
+    sync()
 
-    const observer = new ResizeObserver(syncHeight)
+    const observer = new ResizeObserver(sync)
     observer.observe(el)
     return () => {
       observer.disconnect()
-      document.documentElement.style.removeProperty('--mobile-nav-height')
+      root.style.removeProperty('--mobile-nav-height')
+      root.style.removeProperty('--mobile-more-center-right')
     }
   }, [])
 
@@ -96,25 +143,7 @@ export function MobileBottomNav() {
     >
       <div className="mx-auto flex max-w-lg items-end justify-between">
         {MOBILE_PRIMARY_NAV.slice(0, 2).map((item) => (
-          <NavLink
-            key={item.id}
-            to={item.to}
-            end={item.end}
-            className={({ isActive }) =>
-              `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] px-1 py-1.5 transition ${
-                isActive ? 'text-[var(--accent)]' : 'text-[var(--nav-fg-muted)]'
-              }`
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <NavIcon icon={item.icon} size="sm" active={isActive} />
-                <span className="max-w-full truncate text-xs font-body font-semibold">
-                  {item.shortLabel ?? item.label}
-                </span>
-              </>
-            )}
-          </NavLink>
+          <BottomNavLink key={item.id} item={item} />
         ))}
 
         <Link
@@ -130,23 +159,9 @@ export function MobileBottomNav() {
           </span>
         </Link>
 
-        <NavLink
-          to={MOBILE_PRIMARY_NAV[2].to}
-          className={({ isActive }) =>
-            `flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-[var(--radius-sm)] px-1 py-1.5 transition ${
-              isActive ? 'text-[var(--accent)]' : 'text-[var(--nav-fg-muted)]'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <NavIcon icon={MOBILE_PRIMARY_NAV[2].icon} size="sm" active={isActive} />
-              <span className="max-w-full truncate text-xs font-body font-semibold">
-                {MOBILE_PRIMARY_NAV[2].label}
-              </span>
-            </>
-          )}
-        </NavLink>
+        {MOBILE_PRIMARY_NAV.slice(2).map((item) => (
+          <BottomNavLink key={item.id} item={item} />
+        ))}
 
         <MobileMoreMenu />
       </div>

@@ -25,7 +25,7 @@ type ContractSectionAccordionProps = {
 
 function LegalReviewBanner() {
   return (
-    <p className="mt-2 rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber-soft)] px-3 py-2 text-xs font-body font-medium text-[var(--amber-ink)]">
+    <p className="mt-2 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_40%,transparent)] bg-[var(--amber-soft)] px-3 py-2 text-xs font-body font-medium text-[var(--amber-ink)]">
       Clause rédigée par l&apos;IA — à valider avant envoi.
     </p>
   )
@@ -56,7 +56,7 @@ export function ContractSectionAccordion({
         highlighted
           ? 'border-[var(--accent)] ring-2 ring-[var(--accent-soft)]'
           : section.needs_legal_review
-            ? 'border-[var(--amber)]/40 bg-[var(--amber-soft)]/20'
+            ? 'border-[color:color-mix(in_srgb,var(--amber)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--amber-soft)_20%,transparent)]'
             : 'border-[var(--border)] bg-[var(--surface)]'
       }`}
     >

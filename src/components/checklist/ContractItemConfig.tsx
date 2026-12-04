@@ -46,7 +46,7 @@ export function ContractItemConfig({
   const selectedTemplate = contractTemplates.find((t) => t.id === item.contractTemplateId)
 
   return (
-    <div className="mt-3 rounded-[var(--radius-sm)] border border-[var(--accent)]/25 bg-[var(--accent-soft)]/20 p-3">
+    <div className="mt-3 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_20%,transparent)] p-3">
       <p className="text-xs font-body font-semibold text-[var(--ink)]">Contrat associé</p>
 
       <div className="mt-2 space-y-2">

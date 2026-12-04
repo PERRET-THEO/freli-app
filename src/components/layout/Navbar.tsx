@@ -38,7 +38,7 @@ export function Navbar() {
   }, [menuOpen])
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[var(--ink)]/95 backdrop-blur">
+    <header className="sticky top-0 z-50 w-full border-b border-[var(--border)] bg-[color:color-mix(in_srgb,var(--ink)_95%,transparent)] backdrop-blur">
       <nav className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <Link to="/" className="flex items-center gap-3" onClick={closeMenu}>
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent)] font-display text-sm font-extrabold tracking-tight text-[var(--white)]">

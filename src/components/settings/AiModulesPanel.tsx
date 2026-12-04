@@ -72,7 +72,7 @@ export function AiModulesPanel({
       </div>
 
       {locked ? (
-        <div className="rounded-[var(--radius-sm)] border border-[var(--amber)]/40 bg-[var(--amber)]/10 p-4">
+        <div className="rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--amber)_10%,transparent)] p-4">
           <p className="text-sm font-body font-medium text-[var(--ink)]">
             Modules IA verrouillés — add-on non actif
           </p>

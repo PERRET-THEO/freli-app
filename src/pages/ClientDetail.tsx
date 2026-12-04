@@ -454,7 +454,7 @@ export function ClientDetail() {
         </div>
       </div>
       {deleting ? (
-        <Card className="fixed inset-x-4 bottom-24 z-40 p-4 shadow-lg md:bottom-8 md:left-1/2 md:right-auto md:w-full md:max-w-md md:-translate-x-1/2">
+        <Card className="fixed inset-x-4 bottom-[calc(5.25rem+var(--safe-bottom))] z-40 p-4 shadow-lg md:bottom-8 md:left-1/2 md:right-auto md:w-full md:max-w-md md:-translate-x-1/2">
           <p className="text-sm font-body text-[var(--ink)]">Suppression…</p>
         </Card>
       ) : null}

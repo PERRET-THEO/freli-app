@@ -19,7 +19,7 @@ const TONE: Record<NextAction['tone'], { box: string; icon: string }> = {
     icon: 'text-[var(--danger)]',
   },
   accent: {
-    box: 'border-[var(--accent)]/25 bg-[var(--accent-soft)]',
+    box: 'border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[var(--accent-soft)]',
     icon: 'text-[var(--accent-strong)]',
   },
   late: {
@@ -31,7 +31,7 @@ const TONE: Record<NextAction['tone'], { box: string; icon: string }> = {
     icon: 'text-[var(--ink-muted)]',
   },
   done: {
-    box: 'border-[var(--mint)]/40 bg-[var(--mint-soft)]',
+    box: 'border-[color:color-mix(in_srgb,var(--mint)_40%,transparent)] bg-[var(--mint-soft)]',
     icon: 'text-[var(--mint-ink)]',
   },
 }

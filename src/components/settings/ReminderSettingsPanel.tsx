@@ -237,7 +237,7 @@ export function ReminderSettingsPanel({
         </div>
       </div>
 
-      <div className="rounded-[var(--radius-sm)] border border-[var(--accent)]/25 bg-[var(--accent-soft)]/40 p-4">
+      <div className="rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_25%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_40%,transparent)] p-4">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-body font-semibold text-[var(--ink)]">✨ Relances intelligentes</p>
           <span

@@ -34,7 +34,10 @@ export function DashboardLayout({
   const showSkeleton = (sessionLoading || loading) && skeleton
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--surface)] md:block md:min-h-dvh md:h-auto md:overflow-visible">
+    <div
+      data-app-shell
+      className="flex h-dvh flex-col overflow-hidden bg-[var(--surface)] md:block md:min-h-dvh md:h-auto md:overflow-visible"
+    >
       <AppSidebar />
       <CommandPalette />
 
@@ -44,7 +47,9 @@ export function DashboardLayout({
         <div
           className={`mx-auto flex min-h-0 w-full min-w-0 flex-1 flex-col md:block ${contentMax}`}
         >
-          <main className="w-full min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-clip overscroll-y-contain px-4 py-6 pt-[max(1.5rem,var(--safe-top))] sm:px-8 md:overflow-visible md:py-8 md:pt-8">
+          {/* relative : les `sr-only` (absolus) restent dans la zone qui défile au lieu
+              d’allonger le document, ce qui faisait remonter la barre du bas sur iPhone. */}
+          <main className="relative w-full min-h-0 min-w-0 flex-1 overflow-y-auto overflow-x-clip overscroll-y-contain px-4 py-6 pt-[max(1.5rem,var(--safe-top))] sm:px-8 md:overflow-visible md:py-8 md:pt-8">
             {title ? (
               <header className="mb-6">
                 <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)]">

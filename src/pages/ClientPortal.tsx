@@ -48,8 +48,8 @@ import {
   labelForChecklistItemStatus,
   statusColorClasses,
   statusColorToken,
-  type ChecklistItemStatus,
 } from '../lib/status'
+import { portalStepUiStatus, type PortalStepUiStatus } from '../lib/portalStepStatus'
 import type { ChecklistItemType } from '../lib/checklist'
 import {
   FIELD_INPUT_MODES,
@@ -193,7 +193,7 @@ function Confetti() {
   )
 }
 
-type StepUiStatus = ChecklistItemStatus | 'active' | 'locked'
+type StepUiStatus = PortalStepUiStatus
 
 function StepCircle({ index, status }: { index: number; status: StepUiStatus }) {
   const base = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-display font-bold transition-all duration-300'
@@ -896,15 +896,13 @@ export function ClientPortal() {
     }
   }
 
-  const stepStatus = (item: ChecklistItemRecord): StepUiStatus => {
-    const derived = deriveChecklistItemStatus(item)
-    if (derived === 'submitted' || derived === 'validated' || derived === 'changes_requested') {
-      return derived
-    }
-    if (item.type === 'payment' && !paymentUnlockInfo.unlocked) return 'locked'
-    if (item.id === firstIncompleteId) return 'active'
-    return 'locked'
-  }
+  const stepStatus = (item: ChecklistItemRecord): StepUiStatus =>
+    portalStepUiStatus({
+      derived: deriveChecklistItemStatus(item),
+      isPayment: item.type === 'payment',
+      paymentUnlocked: paymentUnlockInfo.unlocked,
+      isFirstIncomplete: item.id === firstIncompleteId,
+    })
 
   if (loading) {
     return (
@@ -934,7 +932,7 @@ export function ClientPortal() {
     <div className="min-h-dvh bg-[var(--surface)]" style={portalStyle}>
       {showConfetti && <Confetti />}
 
-      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--white)]/95 pt-safe backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[color:color-mix(in_srgb,var(--white)_95%,transparent)] pt-safe backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             {agencyLogoUrl ? (
@@ -980,7 +978,7 @@ export function ClientPortal() {
         )}
 
         {restoredDraftCount > 0 && !isCompleted && (
-          <div className="mb-6 flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--accent)]/30 bg-[var(--accent-soft)]/40 p-4">
+          <div className="mb-6 flex items-start gap-3 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_40%,transparent)] p-4">
             <span className="text-lg">💾</span>
             <div className="flex-1">
               <p className="font-body text-sm font-medium text-[var(--ink)]">
@@ -1078,7 +1076,7 @@ export function ClientPortal() {
                 <div className={`relative z-10 overflow-hidden pl-0 transition-all duration-300 ease-in-out sm:pl-[52px] ${isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0'}`}>
                   <div className="bg-[var(--surface)] pb-6 pr-1 sm:bg-transparent">
                     {isRejected(item) && item.review_note ? (
-                      <div className="mb-3 rounded-[var(--radius-sm)] border border-[var(--amber)]/50 bg-[var(--amber-soft)] p-3">
+                      <div className="mb-3 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--amber)_50%,transparent)] bg-[var(--amber-soft)] p-3">
                         <p className="font-body text-sm font-medium text-[var(--ink)]">
                           {agencyName} demande une correction
                         </p>
@@ -1097,7 +1095,7 @@ export function ClientPortal() {
                                 key={option}
                                 className={`flex cursor-pointer items-center gap-3 rounded-[var(--radius-sm)] border px-4 py-3 font-body text-sm transition-colors ${
                                   (textValues[item.id] ?? '') === option
-                                    ? 'border-[var(--accent)] bg-[var(--accent-soft)]/40 text-[var(--ink)]'
+                                    ? 'border-[var(--accent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_40%,transparent)] text-[var(--ink)]'
                                     : 'border-[var(--border)] bg-[var(--white)] text-[var(--ink-soft)] hover:border-[var(--accent)]'
                                 }`}
                               >
@@ -1135,16 +1133,17 @@ export function ClientPortal() {
                           <p className="font-body text-xs text-[var(--danger)]">{fieldErrors[item.id]}</p>
                         ) : null}
 
-                        <div className="flex items-center justify-between gap-3">
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                           {item.type === 'text' ? (
                             <span className="font-body text-xs text-[var(--ink-muted)]">
                               {(textValues[item.id] ?? '').length} caractères
                               {(textValues[item.id] ?? '').trim() ? ' · brouillon enregistré' : ''}
                             </span>
                           ) : (
-                            <span />
+                            <span className="hidden sm:block" />
                           )}
                           <Button
+                            className="w-full whitespace-nowrap sm:w-auto"
                             onClick={() => submitFieldAnswer(item)}
                             disabled={isSaving || !(textValues[item.id] ?? '').trim()}
                           >
@@ -1277,7 +1276,7 @@ export function ClientPortal() {
 
                     {item.type === 'file' && !item.completed && (
                       <div className="space-y-3">
-                        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-md)] border-2 border-dashed border-[var(--accent)]/40 bg-[var(--accent-soft)]/30 p-8 text-center transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)]/50">
+                        <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-md)] border-2 border-dashed border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_30%,transparent)] p-8 text-center transition-colors hover:border-[var(--accent)] hover:bg-[color:color-mix(in_srgb,var(--accent-soft)_50%,transparent)]">
                           <span className="text-3xl">📎</span>
                           <span className="font-body text-sm font-medium text-[var(--ink)]">{isSaving ? 'Upload en cours...' : 'Glissez votre fichier ici'}</span>
                           <span className="font-body text-xs text-[var(--ink-muted)]">

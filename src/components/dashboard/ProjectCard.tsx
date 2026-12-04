@@ -86,7 +86,7 @@ export function ProjectCard({
 
       <article
         className={`group relative min-w-0 overflow-hidden rounded-[var(--radius-lg)] bg-[var(--white)] p-4 shadow-[0_2px_16px_rgba(13,15,20,0.06),0_0_0_1px_rgba(13,15,20,0.04)] transition hover:-translate-y-0.5 hover:shadow-[0_12px_32px_rgba(13,15,20,0.08),0_0_0_1px_rgba(13,15,20,0.06)] sm:p-5 ${
-          project.status === 'in_progress' ? 'ring-1 ring-[var(--accent)]/20' : ''
+          project.status === 'in_progress' ? 'ring-1 ring-[color:color-mix(in_srgb,var(--accent)_20%,transparent)]' : ''
         }`}
       >
         {/* Stretch link: card opens project without nesting interactive children inside <a> */}
