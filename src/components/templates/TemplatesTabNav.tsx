@@ -1,9 +1,10 @@
-export type TemplatesTab = 'contracts' | 'checklists' | 'ai-models'
+export type TemplatesTab = 'contracts' | 'checklists' | 'ai-models' | 'clauses'
 
 const TABS: { id: TemplatesTab; label: string }[] = [
   { id: 'contracts', label: 'Contrats' },
   { id: 'checklists', label: 'Modèles de checklist' },
   { id: 'ai-models', label: 'Modèles de référence IA' },
+  { id: 'clauses', label: 'Clauses' },
 ]
 
 type TemplatesTabNavProps = {

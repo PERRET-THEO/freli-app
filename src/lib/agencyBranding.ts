@@ -24,6 +24,8 @@ export type AgencyBranding = {
   portfolio_url: string | null
   portfolio_label: string | null
   portal_locale: string | null
+  /** Lien de prise de rendez-vous par défaut (absent tant que la migration n'est pas appliquée). */
+  booking_url?: string | null
   auto_reminders_enabled: boolean | null
   auto_reminders_delay_hours: number | null
   ai_extraction_enabled: boolean | null

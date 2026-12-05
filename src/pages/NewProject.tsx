@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { fetchAgencyAiFlags } from '../lib/agencyQueries'
+import { fetchAgencyBookingUrl, type AgencyBookingUrlState } from '../lib/agencyBookingUrl'
 import { useAgencySession } from '../contexts/AgencyContext'
 import { sendProjectInviteEmail } from '../lib/resend'
 import { supabase } from '../lib/supabase'
@@ -149,6 +150,10 @@ export function NewProject() {
   const [copySuccess, setCopySuccess] = useState(false)
   const [contractTemplates, setContractTemplates] = useState<{ id: string; name: string }[]>([])
   const [hasDefaultContract, setHasDefaultContract] = useState(false)
+  const [bookingUrl, setBookingUrl] = useState<AgencyBookingUrlState>({
+    supported: false,
+    url: null,
+  })
   const [agencyId, setAgencyId] = useState<string | null>(null)
   const [agencyTemplates, setAgencyTemplates] = useState<AgencyChecklistTemplate[]>([])
   const [projectPrice, setProjectPrice] = useState('')
@@ -306,6 +311,30 @@ export function NewProject() {
       await refreshAgencyTemplates(agency.id)
     }
     void load()
+  }, [agency?.id])
+
+  // Lien de rendez-vous par défaut : utilisé par les étapes « Prise de rendez-vous » sans lien propre.
+  useEffect(() => {
+    if (!agency?.id) return
+    let cancelled = false
+    const load = () =>
+      fetchAgencyBookingUrl(agency.id)
+        .then((state) => {
+          if (!cancelled) setBookingUrl(state)
+        })
+        .catch(() => {
+          if (!cancelled) setBookingUrl({ supported: false, url: null })
+        })
+    void load()
+    // Le lien a pu être enregistré dans Paramètres, ouvert dans un autre onglet.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+    }
   }, [agency?.id])
 
   useEffect(() => {
@@ -783,6 +812,7 @@ export function NewProject() {
   const handleCreateProject = async () => {
     const validationError = validateChecklist(items, {
       hasDefaultContract,
+      hasDefaultScheduleUrl: Boolean(bookingUrl.url),
       aiContractsEnabled,
       priceEur,
     })
@@ -1028,6 +1058,9 @@ export function NewProject() {
             aiContractsEnabled={aiContractsEnabled}
             hasDefaultContract={hasDefaultContract}
             defaultContractBrief={defaultContractBrief}
+            defaultScheduleUrl={bookingUrl.url}
+            defaultScheduleUrlSupported={bookingUrl.supported}
+            onDefaultScheduleUrlSaved={(url) => setBookingUrl({ supported: true, url })}
             priceEur={priceEur}
             createdProjectId={createdProjectId}
             needsContractStep={needsContractStep}

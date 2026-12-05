@@ -1,8 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { DashboardLayout } from '../components/DashboardLayout'
+import { ClauseLibraryPanel } from '../components/settings/ClauseLibraryPanel'
+import { fetchAgencyAiFlags } from '../lib/agencyQueries'
+import { fetchBillingAccount } from '../lib/billing/saasCheckout'
 import { Button, Card, Input } from '../components/ui'
 import { getOrCreateAgency } from '../lib/agency'
+import { fetchAgencyBookingUrl, type AgencyBookingUrlState } from '../lib/agencyBookingUrl'
 import { resolveAgencyContractPdfUrl } from '../lib/contractStorage'
 import { supabase } from '../lib/supabase'
 import { pdfjs, setupPdfWorker } from '../lib/pdfWorker'
@@ -272,8 +277,56 @@ export function Templates() {
   const [dataLoading, setDataLoading] = useState(true)
   const [deletingTemplateId, setDeletingTemplateId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [tab, setTab] = useState<TemplatesTab>('contracts')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<TemplatesTab>(() =>
+    searchParams.get('onglet') === 'clauses' ? 'clauses' : 'contracts',
+  )
+  /** La bibliothèque de clauses n'a de sens qu'avec la rédaction de contrats par l'IA. */
+  const [clausesEnabled, setClausesEnabled] = useState(false)
+
+  useEffect(() => {
+    if (!agencyId) return
+    let cancelled = false
+    void Promise.all([fetchBillingAccount(agencyId), fetchAgencyAiFlags(agencyId)]).then(
+      ([billing, flags]) => {
+        if (!cancelled) {
+          setClausesEnabled(billing?.ai_addon_active === true && flags.ai_contracts_enabled === true)
+        }
+      },
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [agencyId])
   const checklistActionsRef = useRef<{ openCreate: () => void } | null>(null)
+  const [bookingUrl, setBookingUrl] = useState<AgencyBookingUrlState>({
+    supported: false,
+    url: null,
+  })
+
+  // Lien de rendez-vous par défaut, affiché dans l'éditeur de modèles de checklist.
+  useEffect(() => {
+    if (!agencyId) return
+    let cancelled = false
+    const load = () =>
+      fetchAgencyBookingUrl(agencyId)
+        .then((state) => {
+          if (!cancelled) setBookingUrl(state)
+        })
+        .catch(() => {
+          if (!cancelled) setBookingUrl({ supported: false, url: null })
+        })
+    void load()
+    // Le lien a pu être enregistré dans Paramètres, ouvert dans un autre onglet.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [agencyId])
 
   const closeModal = () => {
     setShowModal(false)
@@ -424,10 +477,15 @@ export function Templates() {
             agencyLoading={dataLoading}
             contractTemplates={templates.map((t) => ({ id: t.id, name: t.name }))}
             onActionsReady={handleChecklistActionsReady}
+            defaultScheduleUrl={bookingUrl.url}
+            defaultScheduleUrlSupported={bookingUrl.supported}
+            onDefaultScheduleUrlSaved={(url) => setBookingUrl({ supported: true, url })}
           />
         ) : null}
 
         {tab === 'ai-models' ? <AiReferenceModelsManager agencyId={agencyId} /> : null}
+
+        {tab === 'clauses' ? <ClauseLibraryPanel agencyId={agencyId} enabled={clausesEnabled} /> : null}
 
         {tab === 'contracts' ? (
         <div className="space-y-4">

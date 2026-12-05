@@ -177,6 +177,22 @@ html:has([data-app-shell]) {
   }
 }
 
+/* Sur toutes les largeurs : la bulle ne doit jamais masquer « Enregistrer » dans les Paramètres. */
+/* Réglages : l'en-tête reste collé en haut ; un champ atteint au clavier ou après
+   une erreur ne doit pas finir caché dessous (défilement de la fenêtre ≥ md, de <main> sinon). */
+html:has([data-settings-header]) {
+  scroll-padding-top: 8rem;
+}
+[data-app-shell] main:has([data-settings-header]) {
+  scroll-padding-top: 11rem;
+}
+
+html:has([data-settings-savebar]) #crisp-chatbox [data-maximized='false'] {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
 #root {
   min-height: 100%;
   min-height: 100dvh;

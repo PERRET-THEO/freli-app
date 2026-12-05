@@ -30,6 +30,10 @@ export type ChecklistTemplateFormProps = {
   initialTemplate?: AgencyChecklistTemplate
   onClose: () => void
   onSaved: () => void
+  /** Lien de rendez-vous par défaut de l'agence (agencies.booking_url). */
+  defaultScheduleUrl?: string | null
+  defaultScheduleUrlSupported?: boolean
+  onDefaultScheduleUrlSaved?: (url: string) => void
 }
 
 export function ChecklistTemplateForm({
@@ -40,6 +44,9 @@ export function ChecklistTemplateForm({
   initialTemplate,
   onClose,
   onSaved,
+  defaultScheduleUrl = null,
+  defaultScheduleUrlSupported = false,
+  onDefaultScheduleUrlSaved,
 }: ChecklistTemplateFormProps) {
   const [name, setName] = useState(initialTemplate?.name ?? '')
   const [description, setDescription] = useState(initialTemplate?.description ?? '')
@@ -198,6 +205,11 @@ export function ChecklistTemplateForm({
               items={items}
               onChange={setItems}
               contractTemplates={contractTemplates}
+              agencyId={agencyId}
+              context="template"
+              defaultScheduleUrl={defaultScheduleUrl}
+              defaultScheduleUrlSupported={defaultScheduleUrlSupported}
+              onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
               emptyMessage="Aucun item. Ajoutez des étapes ci-dessous ou partez d'un modèle existant."
             />
           )}

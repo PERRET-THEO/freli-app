@@ -15,19 +15,14 @@ type Props = {
 }
 
 const FEATURE_LABELS: Record<string, string> = {
-  extraction: 'Extraction',
-  reminders: 'Relances',
-  contracts: 'Contrats',
-}
-
-const OPERATION_LABELS: Record<string, string> = {
-  ocr: 'OCR',
-  chat: 'Rédaction',
-  vision: 'Vision',
+  extraction: 'Lecture d’un document',
+  reminders: 'Relance rédigée',
+  contracts: 'Contrat',
 }
 
 export function AiUsagePanel({ agencyId, enabled }: Props) {
   const [rows, setRows] = useState<UsageRow[]>([])
+  const [showAll, setShowAll] = useState(false)
 
   useEffect(() => {
     if (!agencyId || !enabled) return
@@ -54,36 +49,38 @@ export function AiUsagePanel({ agencyId, enabled }: Props) {
 
   if (!enabled || !agencyId) return null
 
-  return (
-    <div className="mt-6 space-y-3 border-t border-[var(--border)] pt-6">
-      <div>
-        <h3 className="font-display text-sm font-bold text-[var(--ink)]">Activité IA ce mois</h3>
-        <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-          Historique des traitements. Le solde de crédits restants est indiqué plus haut (1 crédit =
-          1 extraction, 1 relance générée ou 1 génération / analyse de contrat).
-        </p>
-      </div>
+  if (rows.length === 0) {
+    return <p className="text-sm font-body text-[var(--ink-muted)]">Aucune utilisation ce mois-ci.</p>
+  }
 
-      {rows.length > 0 ? (
-        <ul className="max-h-48 space-y-1 overflow-y-auto text-xs font-body">
-          {rows.map((row, index) => (
-            <li
-              key={`${row.created_at}-${index}`}
-              className="flex flex-wrap items-center justify-between gap-2 rounded border border-[var(--border)] bg-[var(--white)] px-2.5 py-1.5 text-[var(--ink-soft)]"
-            >
-              <span>
-                {FEATURE_LABELS[row.feature] ?? row.feature}
-                {' · '}
-                {OPERATION_LABELS[row.operation] ?? row.operation}
-                {row.success === false ? ' · échec' : ''}
-              </span>
-              <span className="text-[var(--ink-muted)]">{formatRelative(row.created_at)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-xs font-body text-[var(--ink-muted)]">Aucune activité ce mois.</p>
-      )}
+  const visible = showAll ? rows : rows.slice(0, 8)
+
+  return (
+    <div>
+    <ul className="divide-y divide-[var(--border)] font-body">
+      {visible.map((row, index) => (
+        <li
+          key={`${row.created_at}-${index}`}
+          className="flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm text-[var(--ink-soft)]"
+        >
+          <span>
+            {FEATURE_LABELS[row.feature] ?? 'Traitement IA'}
+            {row.success === false ? ' · échec' : ''}
+          </span>
+          <span className="text-[var(--ink-muted)]">{formatRelative(row.created_at)}</span>
+        </li>
+      ))}
+    </ul>
+      {rows.length > 8 ? (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-1 inline-flex min-h-11 items-center text-sm font-body font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+        >
+          {showAll ? 'Réduire' : `Tout afficher (${rows.length})`}
+        </button>
+      ) : null}
     </div>
   )
 }

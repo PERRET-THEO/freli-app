@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   afterAiGeneration,
   afterAiSend,
+  isAiSaturationError,
   planDueReminder,
   runWithConcurrency,
   usesAiReminders,
@@ -87,5 +88,17 @@ describe('runWithConcurrency', () => {
     })
     expect(started).toBe(2)
     expect(left).toBe(3)
+  })
+})
+
+describe('isAiSaturationError', () => {
+  it('reconnaît le quota Gemini épuisé renvoyé par generate-smart-reminder', () => {
+    expect(isAiSaturationError('Service IA momentanément saturé. Réessayez dans quelques minutes.')).toBe(true)
+  })
+
+  it('ignore un timeout ou une autre erreur (le projet suivant peut réussir)', () => {
+    expect(isAiSaturationError('timeout après 35000 ms')).toBe(false)
+    expect(isAiSaturationError('Projet introuvable')).toBe(false)
+    expect(isAiSaturationError(null)).toBe(false)
   })
 })

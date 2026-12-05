@@ -365,7 +365,7 @@ export function Clients() {
               gérer vos clients.
             </p>
             <Link
-              to="/dashboard/settings"
+              to="/dashboard/settings/agence"
               className="mt-6 rounded-[var(--radius-sm)] bg-[var(--accent)] px-5 py-2.5 text-sm font-body font-medium text-[var(--white)] transition hover:brightness-95"
             >
               Ouvrir les paramètres

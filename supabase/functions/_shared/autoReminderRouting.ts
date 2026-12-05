@@ -73,6 +73,14 @@ export function afterAiSend(outcome: CallOutcome): NextStep {
 }
 
 /**
+ * Le fournisseur IA refuse les appels (quota du jour épuisé, 429/503) : inutile
+ * de relancer d'autres générations dans le même batch, chacune échouerait aussi.
+ */
+export function isAiSaturationError(message: string | null | undefined): boolean {
+  return (message ?? '').includes('momentanément saturé')
+}
+
+/**
  * Exécute des tâches avec une concurrence bornée et un arrêt « doux » :
  * shouldStart() est vérifié avant chaque nouvelle tâche.
  * Retourne le nombre de tâches non démarrées.

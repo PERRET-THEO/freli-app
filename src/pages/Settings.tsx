@@ -1,138 +1,166 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useBlocker, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Eye, X } from 'lucide-react'
 import { DashboardLayout } from '../components/DashboardLayout'
 import { LogoUpload } from '../components/settings/LogoUpload'
 import { PortalBrandingPanel } from '../components/settings/PortalBrandingPanel'
+import { PortalPreviewLink } from '../components/settings/PortalPreviewLink'
 import { ReminderSettingsPanel } from '../components/settings/ReminderSettingsPanel'
 import { AgencyLegalProfilePanel } from '../components/settings/AgencyLegalProfilePanel'
-import { AiModulesPanel, type AiModuleFlags } from '../components/settings/AiModulesPanel'
-import { ClauseLibraryPanel } from '../components/settings/ClauseLibraryPanel'
+import { AiModulesPanel } from '../components/settings/AiModulesPanel'
 import { AiUsagePanel } from '../components/settings/AiUsagePanel'
 import { TeamMembersPanel } from '../components/settings/TeamMembersPanel'
-import { AdminSubscriptionPanel } from '../components/settings/AdminSubscriptionPanel'
 import { BillingStatusPanel } from '../components/settings/BillingStatusPanel'
+import { SettingsIndexList } from '../components/settings/SettingsIndexList'
 import { SettingsNav } from '../components/settings/SettingsNav'
-import { FRELI_SUBSCRIPTION } from '../lib/billing/entitlements'
-import { fetchBillingAccount } from '../lib/billing/saasCheckout'
-import { SettingsSection } from '../components/settings/SettingsSection'
-import { SettingsSkeleton } from '../components/settings/SettingsSkeleton'
-import { useAgencySession } from '../contexts/AgencyContext'
+import { settingsPagePath } from '../components/settings/settingsPages'
+import { SettingsSaveBar } from '../components/settings/SettingsSaveBar'
 import {
-  DEFAULT_BRAND_COLOR,
-  normalizeBrandColor,
-  type AgencyBranding,
-} from '../lib/agencyBranding'
+  SettingsPageHeader,
+  SettingsRootHeader,
+  SettingsRootTitle,
+  SettingsSection,
+} from '../components/settings/SettingsSection'
+import { SettingsSkeleton } from '../components/settings/SettingsSkeleton'
+import { ConfirmDialog } from '../components/sales/ConfirmDialog'
+import { AI_CREDITS_EXHAUSTED_MESSAGE, FRELI_AI_ADDON } from '../lib/billing/entitlements'
+import { fetchBillingAccount } from '../lib/billing/saasCheckout'
+import { useAgencySession } from '../contexts/AgencyContext'
+import { normalizeBrandColor, type AgencyBranding } from '../lib/agencyBranding'
+import { describeBookingProvider, fetchAgencyBookingUrl } from '../lib/agencyBookingUrl'
 import { getOrCreateAgency } from '../lib/agency'
 import { AGENCY_SELECT_BASE, mergeAgencyWithAiFlags } from '../lib/agencyQueries'
-import {
-  isValidContactEmail,
-  normalizeContactPhone,
-  parseAgencyPhone,
-} from '../lib/contactLinks'
-import {
-  isValidPortfolioUrl,
-  normalizePortfolioUrl,
-} from '../lib/portfolioUrl'
 import { formatDisplayName } from '../lib/formatPersonName'
 import { DEFAULT_PORTAL_HELP_TITLE } from '../lib/portalWelcomeTemplate'
-import { normalizeReminderDelayHours } from '../lib/reminderSettings'
+import { getAppScrollContainer, setScrollTop } from '../lib/scrollContainer'
 import {
-  normalizeSmartReminderMax,
-  normalizeSmartReminderTone,
-  type SmartReminderTone,
-} from '../lib/smartReminders'
+  SETTINGS_PAGES,
+  SETTINGS_SECTION_LABELS,
+  buildAgencyUpdate,
+  describeDirtySections,
+  dirtySections,
+  draftFromAgency,
+  findSettingsPage,
+  settingsPageFromLegacyHash,
+  validateSettingsDraft,
+  type SettingsDraft,
+  type SettingsFieldError,
+  type SettingsPageId,
+} from '../lib/settingsDraft'
 import { supabase } from '../lib/supabase'
-import type { CompanyLookupResult, LegalDataSource } from '../lib/companyLookup'
+import type { CompanyLookupResult } from '../lib/companyLookup'
 import { SUPPORT_EMAIL, supportMailto } from '../lib/support'
-import { Button, Card, Input } from '../components/ui'
+import { Button, Field, Input } from '../components/ui'
 
-type SectionFeedback = { type: 'success' | 'error'; text: string } | null
+const SETTINGS_ROOT = '/dashboard/settings'
+const DESKTOP_QUERY = '(min-width: 1024px)'
+const MIN_PASSWORD_LENGTH = 8
 
-const AGENCY_SELECT = AGENCY_SELECT_BASE
-
-function SectionMessage({ feedback }: { feedback: SectionFeedback }) {
-  if (!feedback) return null
-  return (
-    <p
-      className={`text-sm font-body ${
-        feedback.type === 'success' ? 'text-[var(--mint-ink)]' : 'text-[var(--danger)]'
-      }`}
-    >
-      {feedback.text}
-    </p>
-  )
+function useMediaQuery(query: string): boolean {
+  const get = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches
+  const [matches, setMatches] = useState(get)
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const list = window.matchMedia(query)
+    const onChange = () => setMatches(list.matches)
+    onChange()
+    list.addEventListener('change', onChange)
+    return () => list.removeEventListener('change', onChange)
+  }, [query])
+  return matches
 }
 
-function accountInitials(email: string): string {
-  const part = email.split('@')[0] ?? 'U'
-  return part.slice(0, 2).toUpperCase()
+function shortDelay(hours: number): string {
+  return hours < 72 ? `${hours} h` : `${Math.round(hours / 24)} jours`
+}
+
+/** Message lisible pour les erreurs renvoyées par Supabase (souvent en anglais). */
+function friendlyError(message: string): string {
+  const m = message.toLowerCase()
+  if (m.includes('network') || m.includes('fetch')) return 'Connexion impossible. Vérifiez votre réseau et réessayez.'
+  if (m.includes('jwt') || m.includes('session')) return 'Votre session a expiré. Reconnectez-vous.'
+  if (m.includes('password') && m.includes('different')) return 'Choisissez un mot de passe différent de l’actuel.'
+  if (m.includes('password')) return 'Ce mot de passe n’est pas accepté. Choisissez-en un plus long ou plus complexe.'
+  if (/[àâçéèêëîïôûùüÿœ’]/i.test(message)) return message
+  return 'Une erreur est survenue. Réessayez dans un instant.'
+}
+
+/** Fenêtre plein écran pour l'aperçu du portail (mobile et tablette). */
+function PreviewSheet({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeRef.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center modal-backdrop sm:items-center sm:p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Aperçu du portail"
+        className="modal-panel max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-[var(--radius-lg)] bg-[var(--white)] p-4 pb-[max(1rem,var(--safe-bottom))] sm:rounded-[var(--radius-lg)]"
+      >
+        <div className="mb-2 flex justify-end">
+          <button
+            ref={closeRef}
+            type="button"
+            onClick={onClose}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--ink-soft)] transition hover:bg-[var(--surface-warm)]"
+            aria-label="Fermer l’aperçu"
+          >
+            <X className="h-5 w-5" aria-hidden />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
 }
 
 export function Settings() {
   const navigate = useNavigate()
   const location = useLocation()
+  const params = useParams()
+  const isDesktop = useMediaQuery(DESKTOP_QUERY)
   const { isOwner, userId: sessionUserId, setDisplayName } = useAgencySession()
   const [userId, setUserId] = useState<string | null>(null)
   const [agency, setAgency] = useState<AgencyBranding | null>(null)
-  const [agencyName, setAgencyName] = useState('')
-  const [tagline, setTagline] = useState('')
-  const [brandColor, setBrandColor] = useState(DEFAULT_BRAND_COLOR)
-  const [welcomeMessage, setWelcomeMessage] = useState('')
-  const [contactEmail, setContactEmail] = useState('')
-  const [contactPhone, setContactPhone] = useState('')
-  const [helpTitle, setHelpTitle] = useState(DEFAULT_PORTAL_HELP_TITLE)
-  const [helpText, setHelpText] = useState('')
-  const [availability, setAvailability] = useState('')
-  const [portfolioUrl, setPortfolioUrl] = useState('')
-  const [portfolioLabel, setPortfolioLabel] = useState('')
-  const [legalForm, setLegalForm] = useState('')
-  const [addressStreet, setAddressStreet] = useState('')
-  const [addressPostalCode, setAddressPostalCode] = useState('')
-  const [addressCity, setAddressCity] = useState('')
-  const [siret, setSiret] = useState('')
-  const [shareCapital, setShareCapital] = useState('')
-  const [vatNumber, setVatNumber] = useState('')
-  const [rcsCity, setRcsCity] = useState('')
-  const [siren, setSiren] = useState('')
-  const [codeNaf, setCodeNaf] = useState('')
-  const [legalSource, setLegalSource] = useState<LegalDataSource | null>(null)
-  const [legalFeedback, setLegalFeedback] = useState<SectionFeedback>(null)
-  const [legalSaving, setLegalSaving] = useState(false)
+  /** Dernière version enregistrée et brouillon en cours : la différence = ce qui reste à enregistrer. */
+  const [saved, setSaved] = useState<SettingsDraft>(() => draftFromAgency(null, ''))
+  const [draft, setDraft] = useState<SettingsDraft>(() => draftFromAgency(null, ''))
+  const [bookingUrlSupported, setBookingUrlSupported] = useState(false)
   const [logoFile, setLogoFile] = useState<File | null>(null)
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null)
   const [logoError, setLogoError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<SettingsFieldError[]>([])
+  const [pendingFocus, setPendingFocus] = useState<SettingsFieldError | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [savedCount, setSavedCount] = useState(0)
+  const [logoutPrompt, setLogoutPrompt] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const leavingRef = useRef(false)
   const [accountEmail, setAccountEmail] = useState('')
-  const [firstName, setFirstName] = useState('')
-  const [firstNameSaving, setFirstNameSaving] = useState(false)
-  const [firstNameFeedback, setFirstNameFeedback] = useState<SectionFeedback>(null)
+  const [passwordDialog, setPasswordDialog] = useState(false)
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')
-  const [showPasswordForm, setShowPasswordForm] = useState(false)
-  const [agencyFeedback, setAgencyFeedback] = useState<SectionFeedback>(null)
-  const [passwordFeedback, setPasswordFeedback] = useState<SectionFeedback>(null)
-  const [agencySaving, setAgencySaving] = useState(false)
+  const [passwordError, setPasswordError] = useState<string | null>(null)
   const [passwordSaving, setPasswordSaving] = useState(false)
   const [pageLoading, setPageLoading] = useState(true)
-  const [autoRemindersEnabled, setAutoRemindersEnabled] = useState(true)
-  const [autoRemindersDelayHours, setAutoRemindersDelayHours] = useState(48)
-  const [reminderFeedback, setReminderFeedback] = useState<SectionFeedback>(null)
-  const [reminderSaving, setReminderSaving] = useState(false)
-  const [aiFlags, setAiFlags] = useState<AiModuleFlags>({
-    extraction: false,
-    reminders: false,
-    contracts: false,
-  })
-  const [aiFeedback, setAiFeedback] = useState<SectionFeedback>(null)
-  const [aiSaving, setAiSaving] = useState(false)
-  const [aiReminderTone, setAiReminderTone] = useState<SmartReminderTone>('professional')
-  const [aiReminderAutoSend, setAiReminderAutoSend] = useState(false)
-  const [aiReminderMax, setAiReminderMax] = useState(3)
-  const [aiReminderSendHourStart, setAiReminderSendHourStart] = useState(9)
-  const [aiReminderSendHourEnd, setAiReminderSendHourEnd] = useState(19)
   const [aiAddonActive, setAiAddonActive] = useState(false)
   const [aiCreditsBalance, setAiCreditsBalance] = useState<number | null>(null)
   const [aiCreditsLoading, setAiCreditsLoading] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
+
+  const splat = (params['*'] ?? '').split('/')[0]
+  const requestedPage = findSettingsPage(splat)
+  /** Sur ordinateur, l'accueil des paramètres ouvre directement le profil de l'agence. */
+  const pageId: SettingsPageId | null = requestedPage?.id ?? (isDesktop ? 'agence' : null)
+  const page = pageId ? SETTINGS_PAGES.find((p) => p.id === pageId) ?? null : null
 
   const showToast = useCallback((msg: string) => {
     setToast(msg)
@@ -149,47 +177,55 @@ export function Settings() {
     return () => URL.revokeObjectURL(url)
   }, [logoFile])
 
-  const loadAgencyFields = (row: AgencyBranding) => {
-    setAgency(row)
-    setAgencyName(row.name ?? '')
-    setTagline(row.tagline ?? '')
-    setBrandColor(normalizeBrandColor(row.brand_color))
-    setWelcomeMessage(row.portal_welcome_message ?? '')
-    setContactEmail(row.contact_email ?? '')
-    setContactPhone(row.contact_phone ?? '')
-    setHelpTitle(row.portal_help_title?.trim() || DEFAULT_PORTAL_HELP_TITLE)
-    setHelpText(row.portal_help_text ?? '')
-    setAvailability(row.portal_availability ?? '')
-    setPortfolioUrl(row.portfolio_url ?? '')
-    setPortfolioLabel(row.portfolio_label ?? '')
-    setLegalForm(row.legal_form ?? '')
-    setAddressStreet(row.address_street ?? '')
-    setAddressPostalCode(row.address_postal_code ?? '')
-    setAddressCity(row.address_city ?? '')
-    setSiret(row.siret ?? '')
-    setShareCapital(row.share_capital ?? '')
-    setVatNumber(row.vat_number ?? '')
-    setRcsCity(row.rcs_city ?? '')
-    setSiren(row.siren ?? '')
-    setCodeNaf(row.code_naf ?? '')
-    setLegalSource((row.source_donnees_legales as LegalDataSource | null) ?? null)
-    setAutoRemindersEnabled(row.auto_reminders_enabled !== false)
-    setAutoRemindersDelayHours(normalizeReminderDelayHours(row.auto_reminders_delay_hours))
-    setAiFlags({
-      extraction: row.ai_extraction_enabled === true,
-      reminders: row.ai_reminders_enabled === true,
-      contracts: row.ai_contracts_enabled === true,
-    })
-    setAiReminderTone(normalizeSmartReminderTone(row.ai_reminder_tone))
-    setAiReminderAutoSend(row.ai_reminder_auto_send === true)
-    setAiReminderMax(normalizeSmartReminderMax(row.ai_reminder_max_per_project))
-    setAiReminderSendHourStart(
-      typeof row.ai_reminder_send_hour_start === 'number' ? row.ai_reminder_send_hour_start : 9,
-    )
-    setAiReminderSendHourEnd(
-      typeof row.ai_reminder_send_hour_end === 'number' ? row.ai_reminder_send_hour_end : 19,
-    )
-  }
+  // Anciens liens (page unique à ancres) et adresses inconnues.
+  useEffect(() => {
+    const legacy = settingsPageFromLegacyHash(location.hash)
+    if (legacy) {
+      navigate(settingsPagePath(legacy), { replace: true })
+      return
+    }
+    if (splat && !requestedPage) navigate(SETTINGS_ROOT, { replace: true })
+  }, [location.hash, navigate, requestedPage, splat])
+
+  // Chaque page s'ouvre en haut.
+  useEffect(() => {
+    setScrollTop(0, getAppScrollContainer())
+  }, [pageId])
+
+  const dirty = useMemo(
+    () => dirtySections(saved, draft, { logoPending: logoFile !== null }),
+    [saved, draft, logoFile],
+  )
+  const isDirty = dirty.length > 0
+
+  /** Met à jour un champ du brouillon et efface son erreur éventuelle. */
+  const setField = useCallback(
+    <S extends keyof SettingsDraft, K extends keyof SettingsDraft[S]>(
+      section: S,
+      key: K,
+      value: SettingsDraft[S][K],
+    ) => {
+      setDraft((current) => ({ ...current, [section]: { ...current[section], [key]: value } }))
+      setFieldErrors((errors) =>
+        errors.filter((e) => !(e.section === section && e.field === String(key))),
+      )
+      setSaveError(null)
+    },
+    [],
+  )
+
+  const errorFor = (section: keyof SettingsDraft, field: string) =>
+    fieldErrors.find((e) => e.section === section && e.field === field)?.message ?? null
+
+  /** Complète la ligne agence avec les flags IA, les extras portail et le lien de rendez-vous. */
+  const completeAgencyRow = useCallback(async (row: AgencyBranding): Promise<AgencyBranding> => {
+    const [merged, booking] = await Promise.all([
+      mergeAgencyWithAiFlags(row),
+      fetchAgencyBookingUrl(row.id),
+    ])
+    setBookingUrlSupported(booking.supported)
+    return { ...merged, booking_url: booking.url }
+  }, [])
 
   const loadAiBilling = useCallback(async (agencyId: string) => {
     setAiCreditsLoading(true)
@@ -222,18 +258,25 @@ export function Settings() {
         (typeof meta?.first_name === 'string' && meta.first_name.trim()) ||
         (typeof meta?.given_name === 'string' && meta.given_name.trim()) ||
         ''
-      setFirstName(rawFirst ? formatDisplayName(rawFirst) : '')
+      const firstName = rawFirst ? formatDisplayName(rawFirst) : ''
+      const empty = draftFromAgency(null, firstName)
+      setSaved(empty)
+      setDraft(empty)
 
       const resolved = await getOrCreateAgency(userData.user.id)
       if (resolved?.id) {
         const { data: agencyData } = await supabase
           .from('agencies')
-          .select(AGENCY_SELECT)
+          .select(AGENCY_SELECT_BASE)
           .eq('id', resolved.id)
           .maybeSingle()
 
         if (agencyData) {
-          loadAgencyFields(await mergeAgencyWithAiFlags(agencyData as AgencyBranding))
+          const row = await completeAgencyRow(agencyData as AgencyBranding)
+          const fresh = draftFromAgency(row, firstName)
+          setAgency(row)
+          setSaved(fresh)
+          setDraft(fresh)
           await loadAiBilling(resolved.id)
         }
       }
@@ -241,419 +284,276 @@ export function Settings() {
     }
 
     void loadSettings()
-  }, [loadAiBilling])
+  }, [completeAgencyRow, loadAiBilling])
 
+  // Déconnexion depuis le menu du compte : on laisse partir vers la connexion sans alerte.
   useEffect(() => {
-    if (pageLoading) return
-    const id = location.hash.replace(/^#/, '')
-    if (!id) return
-    const frame = window.requestAnimationFrame(() => {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    const auth = supabase.auth as Partial<typeof supabase.auth>
+    if (typeof auth.onAuthStateChange !== 'function') return
+    const { data } = auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') leavingRef.current = true
     })
-    return () => window.cancelAnimationFrame(frame)
-  }, [pageLoading, location.hash])
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  // Fermer l'onglet ou recharger avec des modifications : alerte native du navigateur.
+  useEffect(() => {
+    if (!isDirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [isDirty])
+
+  // Quitter les paramètres avec des modifications : fenêtre de confirmation.
+  // Passer d'une page de réglages à une autre garde le brouillon : pas d'alerte.
+  const blocker = useBlocker(
+    ({ nextLocation }) =>
+      isDirty && !leavingRef.current && !nextLocation.pathname.startsWith(SETTINGS_ROOT),
+  )
 
   const previewData = useMemo(
     () => ({
-      name: agencyName.trim() || 'Mon agence',
+      name: draft.agence.name.trim() || 'Mon agence',
       logoUrl: logoPreviewUrl ?? agency?.logo_url ?? null,
-      brandColor: normalizeBrandColor(brandColor),
-      tagline: tagline.trim(),
-      welcomeMessage: welcomeMessage.trim(),
-      contactEmail: contactEmail.trim(),
-      contactPhone: contactPhone.trim(),
-      helpTitle: helpTitle.trim() || DEFAULT_PORTAL_HELP_TITLE,
-      helpText: helpText.trim(),
-      availability: availability.trim(),
-      portfolioUrl: portfolioUrl.trim(),
-      portfolioLabel: portfolioLabel.trim(),
+      brandColor: normalizeBrandColor(draft.portail.brandColor),
+      tagline: draft.portail.tagline.trim(),
+      welcomeMessage: draft.portail.welcomeMessage.trim(),
+      contactEmail: draft.agence.contactEmail.trim(),
+      contactPhone: draft.agence.contactPhone.trim(),
+      helpTitle: draft.portail.helpTitle.trim() || DEFAULT_PORTAL_HELP_TITLE,
+      helpText: draft.portail.helpText.trim(),
+      availability: draft.agence.availability.trim(),
+      portfolioUrl: draft.portail.portfolioUrl.trim(),
+      portfolioLabel: draft.portail.portfolioLabel.trim(),
     }),
-    [
-      agency?.logo_url,
-      agencyName,
-      availability,
-      brandColor,
-      contactEmail,
-      contactPhone,
-      helpText,
-      helpTitle,
-      logoPreviewUrl,
-      portfolioLabel,
-      portfolioUrl,
-      tagline,
-      welcomeMessage,
-    ],
+    [agency?.logo_url, draft.agence, draft.portail, logoPreviewUrl],
   )
 
-  const uploadLogo = async (agencyId: string, currentLogoUrl: string | null): Promise<string | null> => {
-    if (!logoFile) return currentLogoUrl
-
-  const fileExt = logoFile.name.split('.').pop()?.toLowerCase() || 'png'
-  const contentType =
-    logoFile.type ||
-    (fileExt === 'svg' ? 'image/svg+xml' : fileExt === 'jpg' ? 'image/jpeg' : `image/${fileExt}`)
-  const filePath = `${agencyId}/logo-${Date.now()}.${fileExt === 'jpeg' ? 'jpg' : fileExt}`
-  const { error: uploadError } = await supabase.storage
-    .from('logos')
-    .upload(filePath, logoFile, { upsert: true, contentType })
-    if (uploadError) throw new Error("Impossible d'uploader le logo.")
+  const uploadLogo = async (agencyId: string, file: File): Promise<string> => {
+    const fileExt = file.name.split('.').pop()?.toLowerCase() || 'png'
+    const contentType =
+      file.type ||
+      (fileExt === 'svg' ? 'image/svg+xml' : fileExt === 'jpg' ? 'image/jpeg' : `image/${fileExt}`)
+    const filePath = `${agencyId}/logo-${Date.now()}.${fileExt === 'jpeg' ? 'jpg' : fileExt}`
+    const { error: uploadError } = await supabase.storage
+      .from('logos')
+      .upload(filePath, file, { upsert: true, contentType })
+    if (uploadError) throw new Error('Impossible d’envoyer le logo. Réessayez.')
     const { data } = supabase.storage.from('logos').getPublicUrl(filePath)
     return data.publicUrl
   }
 
-  const handleSaveAgency = async () => {
-    setAgencyFeedback(null)
-    if (logoError) {
-      setAgencyFeedback({ type: 'error', text: logoError })
-      return
-    }
-    const trimmedName = agencyName.trim()
-    if (!trimmedName) {
-      setAgencyFeedback({ type: 'error', text: 'Le nom de l’agence est obligatoire.' })
+  /** Ouvre la page du premier champ en erreur, puis y place le curseur. */
+  const focusFirstError = (errors: SettingsFieldError[]) => {
+    const first = errors[0]
+    if (!first) return
+    if (first.section !== pageId) navigate(settingsPagePath(first.section))
+    setPendingFocus(first)
+  }
+
+  useEffect(() => {
+    if (!pendingFocus || pendingFocus.section !== pageId) return
+    const frame = window.requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLElement>('main [aria-invalid="true"]')
+      field?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      field?.focus({ preventScroll: true })
+      setPendingFocus(null)
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [pendingFocus, pageId])
+
+  /** Enregistre toutes les pages modifiées en une fois. */
+  const handleSaveAll = async () => {
+    if (!isDirty || saving) return
+    setSaveError(null)
+    // Un logo refusé n'a rien laissé en attente : son message reste affiché sans bloquer.
+    const errors = validateSettingsDraft(draft).filter((e) =>
+      dirty.includes(e.section),
+    )
+    setFieldErrors(errors)
+    if (errors.length > 0) {
+      focusFirstError(errors)
       return
     }
     if (!userId) {
-      setAgencyFeedback({ type: 'error', text: 'Session invalide. Reconnectez-vous.' })
+      setSaveError('Votre session a expiré. Reconnectez-vous.')
       return
     }
 
-    const trimmedEmail = contactEmail.trim()
-    if (trimmedEmail && !isValidContactEmail(trimmedEmail)) {
-      setAgencyFeedback({ type: 'error', text: 'Email de contact invalide.' })
-      return
-    }
-
-    const trimmedPhone = contactPhone.trim()
-    if (trimmedPhone && !parseAgencyPhone(trimmedPhone)) {
-      setAgencyFeedback({
-        type: 'error',
-        text: 'Téléphone invalide. Exemple : 06 12 34 56 78 ou +33612345678.',
-      })
-      return
-    }
-
-    if (!isValidPortfolioUrl(portfolioUrl)) {
-      setAgencyFeedback({
-        type: 'error',
-        text: 'URL portfolio invalide. Utilisez une adresse https://…',
-      })
-      return
-    }
-
-    const payload = {
-      name: trimmedName,
-      tagline: tagline.trim() || null,
-      brand_color: normalizeBrandColor(brandColor),
-      portal_welcome_message: welcomeMessage.trim() || null,
-      contact_email: trimmedEmail || null,
-      contact_phone: normalizeContactPhone(trimmedPhone),
-      portal_help_title: helpTitle.trim() || DEFAULT_PORTAL_HELP_TITLE,
-      portal_help_text: helpText.trim() || null,
-      portal_availability: availability.trim() || null,
-      portfolio_url: normalizePortfolioUrl(portfolioUrl),
-      portfolio_label: portfolioLabel.trim() || null,
-    }
-
-    setAgencySaving(true)
+    setSaving(true)
     try {
-      if (agency?.id) {
-        const logoUrl = await uploadLogo(agency.id, agency.logo_url)
-        const { data: updated, error: updateError } = await supabase
-          .from('agencies')
-          .update({ ...payload, logo_url: logoUrl })
-          .eq('id', agency.id)
-          .select(AGENCY_SELECT)
-          .single()
-
-        if (updateError) {
-          // Colonnes portail absentes (migration non appliquée) : retry sans extras.
-          if (/portal_help|portfolio_|portal_locale/i.test(updateError.message)) {
-            const {
-              portal_help_title,
-              portal_help_text,
-              portal_availability,
-              portfolio_url,
-              portfolio_label,
-              ...legacyPayload
-            } = payload
-            void portal_help_title
-            void portal_help_text
-            void portal_availability
-            void portfolio_url
-            void portfolio_label
-            const { data: legacyUpdated, error: legacyError } = await supabase
-              .from('agencies')
-              .update({ ...legacyPayload, logo_url: logoUrl })
-              .eq('id', agency.id)
-              .select(AGENCY_SELECT)
-              .single()
-            if (legacyError) {
-              setAgencyFeedback({ type: 'error', text: legacyError.message })
-              return
-            }
-            loadAgencyFields(await mergeAgencyWithAiFlags(legacyUpdated as AgencyBranding))
-            setLogoFile(null)
-            setAgencyFeedback({
-              type: 'success',
-              text: 'Paramètres enregistrés (appliquez la migration portail pour aide / portfolio).',
-            })
-            showToast('Paramètres enregistrés.')
-            return
-          }
-          setAgencyFeedback({ type: 'error', text: updateError.message })
-          return
+      const agencySections = dirty.filter((section) => section !== 'compte')
+      if (agencySections.length > 0) {
+        let agencyId = agency?.id ?? null
+        if (!agencyId) {
+          const created = await getOrCreateAgency(userId, draft.agence.name.trim())
+          if (!created?.id) throw new Error('Impossible de créer votre agence.')
+          agencyId = created.id
         }
-
-        loadAgencyFields(await mergeAgencyWithAiFlags(updated as AgencyBranding))
-        setLogoFile(null)
-        setAgencyFeedback({ type: 'success', text: 'Paramètres enregistrés.' })
-        showToast('Paramètres enregistrés.')
-        return
+        const update = buildAgencyUpdate(draft, agencySections, {
+          aiAddonActive,
+          bookingUrlSupported,
+          savedBookingUrl: saved.agence.bookingUrl,
+        })
+        if (logoFile) update.logo_url = await uploadLogo(agencyId, logoFile)
+        if (Object.keys(update).length > 0) {
+          const { data: updated, error } = await supabase
+            .from('agencies')
+            .update(update)
+            .eq('id', agencyId)
+            .select(AGENCY_SELECT_BASE)
+            .single()
+          if (error || !updated) throw new Error(error?.message ?? 'Enregistrement impossible.')
+          const row = await completeAgencyRow(updated as AgencyBranding)
+          const fresh = draftFromAgency(row, saved.compte.firstName)
+          setAgency(row)
+          setLogoFile(null)
+          // Le prénom n'est pas encore enregistré : on garde sa saisie.
+          setSaved((current) => ({ ...fresh, compte: current.compte }))
+          setDraft((current) => ({ ...fresh, compte: current.compte }))
+          if (agencySections.includes('ia') || agencySections.includes('relances')) {
+            await loadAiBilling(agencyId)
+          }
+        }
       }
 
-      const createdBase = await getOrCreateAgency(userId, trimmedName)
-      if (!createdBase?.id) {
-        setAgencyFeedback({ type: 'error', text: 'Impossible de créer votre agence.' })
-        return
+      if (dirty.includes('compte')) {
+        const trimmed = draft.compte.firstName.trim()
+        const formatted = trimmed ? formatDisplayName(trimmed) : ''
+        const { error } = await supabase.auth.updateUser({ data: { first_name: formatted || null } })
+        if (error) throw new Error(error.message)
+        setDisplayName(formatted)
+        setSaved((current) => ({ ...current, compte: { firstName: formatted } }))
+        setDraft((current) => ({ ...current, compte: { firstName: formatted } }))
       }
 
-      let logoUrl: string | null = null
-      if (logoFile) logoUrl = await uploadLogo(createdBase.id, null)
-
-      const { data: created, error: updateNameError } = await supabase
-        .from('agencies')
-        .update({ ...payload, logo_url: logoUrl })
-        .eq('id', createdBase.id)
-        .select(AGENCY_SELECT)
-        .single()
-
-      if (updateNameError) {
-        setAgencyFeedback({ type: 'error', text: updateNameError.message })
-        return
-      }
-
-      loadAgencyFields(await mergeAgencyWithAiFlags(created as AgencyBranding))
-      setLogoFile(null)
-      setAgencyFeedback({ type: 'success', text: 'Agence créée.' })
-      showToast('Agence créée.')
+      setSavedCount((n) => n + 1)
+      showToast('Paramètres enregistrés.')
     } catch (err) {
-      setAgencyFeedback({
-        type: 'error',
-        text: err instanceof Error ? err.message : 'Erreur lors de l’enregistrement.',
-      })
+      setSaveError(
+        `Échec de l’enregistrement. ${friendlyError(err instanceof Error ? err.message : '')}`,
+      )
     } finally {
-      setAgencySaving(false)
+      setSaving(false)
     }
   }
 
-  const handleSaveFirstName = async () => {
-    setFirstNameFeedback(null)
-    const trimmed = firstName.trim()
-    if (trimmed.length > 80) {
-      setFirstNameFeedback({ type: 'error', text: 'Le prénom est trop long (80 caractères max).' })
-      return
+  // ⌘S / Ctrl+S enregistre le brouillon.
+  const saveRef = useRef(handleSaveAll)
+  saveRef.current = handleSaveAll
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        void saveRef.current()
+      }
     }
-    const formatted = trimmed ? formatDisplayName(trimmed) : ''
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
-    setFirstNameSaving(true)
-    const { error } = await supabase.auth.updateUser({
-      data: { first_name: formatted || null },
-    })
-    setFirstNameSaving(false)
+  const handleDiscard = () => {
+    setDraft(saved)
+    setLogoFile(null)
+    setLogoError(null)
+    setFieldErrors([])
+    setSaveError(null)
+  }
 
-    if (error) {
-      setFirstNameFeedback({ type: 'error', text: error.message })
-      return
-    }
-    setFirstName(formatted)
-    setDisplayName(formatted)
-    setFirstNameFeedback({
-      type: 'success',
-      text: formatted ? 'Prénom enregistré.' : 'Prénom effacé.',
-    })
-    showToast(formatted ? 'Prénom enregistré.' : 'Prénom effacé.')
+  const closePasswordDialog = () => {
+    setPasswordDialog(false)
+    setPassword('')
+    setPasswordConfirm('')
+    setPasswordError(null)
   }
 
   const handleChangePassword = async () => {
-    setPasswordFeedback(null)
-    if (!password || password !== passwordConfirm) {
-      setPasswordFeedback({ type: 'error', text: 'Les mots de passe ne correspondent pas.' })
+    setPasswordError(null)
+    if (password.length < MIN_PASSWORD_LENGTH) {
+      setPasswordError(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`)
       return
     }
-    if (password.length < 6) {
-      setPasswordFeedback({
-        type: 'error',
-        text: 'Le mot de passe doit contenir au moins 6 caractères.',
-      })
+    if (password !== passwordConfirm) {
+      setPasswordError('Les deux mots de passe ne correspondent pas.')
       return
     }
-
     setPasswordSaving(true)
-    const { error: passwordError } = await supabase.auth.updateUser({ password })
+    const { error } = await supabase.auth.updateUser({ password })
     setPasswordSaving(false)
-
-    if (passwordError) {
-      setPasswordFeedback({ type: 'error', text: passwordError.message })
-      return
-    }
-    setPassword('')
-    setPasswordConfirm('')
-    setShowPasswordForm(false)
-    setPasswordFeedback({ type: 'success', text: 'Mot de passe mis à jour.' })
-    showToast('Mot de passe mis à jour.')
-  }
-
-  const handleSaveReminders = async () => {
-    setReminderFeedback(null)
-    if (!agency?.id) {
-      setReminderFeedback({
-        type: 'error',
-        text: 'Créez d’abord votre agence dans la section Organisation.',
-      })
-      return
-    }
-
-    setReminderSaving(true)
-    const { data: updated, error } = await supabase
-      .from('agencies')
-      .update({
-        auto_reminders_enabled: autoRemindersEnabled,
-        auto_reminders_delay_hours: normalizeReminderDelayHours(autoRemindersDelayHours),
-        ai_reminder_tone: aiReminderTone,
-        ai_reminder_auto_send: aiReminderAutoSend,
-        ai_reminder_max_per_project: normalizeSmartReminderMax(aiReminderMax),
-        ai_reminder_send_hour_start: aiReminderSendHourStart,
-        ai_reminder_send_hour_end: aiReminderSendHourEnd,
-      })
-      .eq('id', agency.id)
-      .select(AGENCY_SELECT)
-      .single()
-
-    setReminderSaving(false)
-
     if (error) {
-      setReminderFeedback({ type: 'error', text: error.message })
+      setPasswordError(friendlyError(error.message))
       return
     }
-
-    loadAgencyFields(await mergeAgencyWithAiFlags(updated as AgencyBranding))
-    setReminderFeedback({ type: 'success', text: 'Paramètres de relance enregistrés.' })
-    showToast('Relances enregistrées.')
+    closePasswordDialog()
+    showToast('Mot de passe mis à jour.')
   }
 
   /** Pré-remplissage depuis l'API Recherche d'Entreprises (autocomplete ou refresh). */
   const handleLegalCompanySelect = (company: CompanyLookupResult) => {
-    if (company.raison_sociale && !agencyName.trim()) setAgencyName(company.raison_sociale)
-    setLegalForm(company.forme_juridique)
-    setAddressStreet(company.adresse)
-    setAddressPostalCode(company.code_postal)
-    setAddressCity(company.ville)
-    setSiret(company.siret)
-    setSiren(company.siren)
-    setCodeNaf(company.code_naf)
-    if (company.vat_number) setVatNumber(company.vat_number)
-    setLegalSource('api_gouv')
+    if (company.raison_sociale && !draft.agence.name.trim()) {
+      setField('agence', 'name', company.raison_sociale)
+    }
+    setFieldErrors((errors) => errors.filter((e) => e.section !== 'legal'))
+    setDraft((current) => ({
+      ...current,
+      legal: {
+        ...current.legal,
+        legalForm: company.forme_juridique,
+        addressStreet: company.adresse,
+        addressPostalCode: company.code_postal,
+        addressCity: company.ville,
+        siret: company.siret,
+        siren: company.siren,
+        codeNaf: company.code_naf,
+        vatNumber: company.vat_number || current.legal.vatNumber,
+        legalSource: 'api_gouv',
+      },
+    }))
   }
 
   /** Une correction manuelle après pré-remplissage API change la source des données. */
-  const markLegalManualEdit = () => {
-    setLegalSource((source) => (source === 'api_gouv' ? 'saisie_manuelle' : source))
+  const setLegalField = <K extends keyof SettingsDraft['legal']>(
+    key: K,
+    value: SettingsDraft['legal'][K],
+    { manual = true }: { manual?: boolean } = {},
+  ) => {
+    setFieldErrors((errors) => errors.filter((e) => !(e.section === 'legal' && e.field === key)))
+    setDraft((current) => ({
+      ...current,
+      legal: {
+        ...current.legal,
+        [key]: value,
+        legalSource:
+          manual && current.legal.legalSource === 'api_gouv' ? 'saisie_manuelle' : current.legal.legalSource,
+      },
+    }))
   }
 
-  const handleSaveLegal = async () => {
-    if (!agency?.id) {
-      setLegalFeedback({ type: 'error', text: 'Créez d’abord votre agence dans Organisation.' })
-      return
-    }
-    setLegalSaving(true)
-    setLegalFeedback(null)
-    const { data: updated, error } = await supabase
-      .from('agencies')
-      .update({
-        legal_form: legalForm.trim() || null,
-        address_street: addressStreet.trim() || null,
-        address_postal_code: addressPostalCode.trim() || null,
-        address_city: addressCity.trim() || null,
-        siret: siret.trim() || null,
-        share_capital: shareCapital.trim() || null,
-        vat_number: vatNumber.trim() || null,
-        rcs_city: rcsCity.trim() || null,
-        siren: siren.trim() || null,
-        code_naf: codeNaf.trim() || null,
-        source_donnees_legales: legalSource,
-      })
-      .eq('id', agency.id)
-      .select(AGENCY_SELECT)
-      .single()
-    setLegalSaving(false)
-    if (error || !updated) {
-      setLegalFeedback({ type: 'error', text: error?.message ?? 'Enregistrement impossible.' })
-      return
-    }
-    loadAgencyFields(await mergeAgencyWithAiFlags(updated as AgencyBranding))
-    setLegalFeedback({ type: 'success', text: 'Informations légales enregistrées.' })
-    showToast('Informations légales enregistrées.')
-  }
-
-  const handleSaveAi = async () => {
-    setAiFeedback(null)
-    if (!agency?.id) {
-      setAiFeedback({
-        type: 'error',
-        text: 'Créez d’abord votre agence dans la section Organisation.',
-      })
-      return
-    }
-    if (!aiAddonActive) {
-      setAiFeedback({
-        type: 'error',
-        text: 'Souscrivez l’add-on Modules IA pour activer ces fonctionnalités.',
-      })
-      return
-    }
-
-    setAiSaving(true)
-    const { data: updated, error } = await supabase
-      .from('agencies')
-      .update({
-        ai_extraction_enabled: aiFlags.extraction,
-        ai_reminders_enabled: aiFlags.reminders,
-        ai_contracts_enabled: aiFlags.contracts,
-      })
-      .eq('id', agency.id)
-      .select(AGENCY_SELECT)
-      .single()
-
-    setAiSaving(false)
-
-    if (error) {
-      setAiFeedback({ type: 'error', text: error.message })
-      return
-    }
-
-    loadAgencyFields(await mergeAgencyWithAiFlags(updated as AgencyBranding))
-    await loadAiBilling(agency.id)
-    setAiFeedback({ type: 'success', text: 'Modules IA enregistrés.' })
-    showToast('Modules IA enregistrés.')
-  }
-
-  const handleLogout = async () => {
+  const signOutNow = async () => {
+    leavingRef.current = true
     await supabase.auth.signOut()
     navigate('/signin', { replace: true })
   }
 
+  const handleLogout = () => {
+    if (isDirty) {
+      setLogoutPrompt(true)
+      return
+    }
+    void signOutNow()
+  }
+
   if (pageLoading) {
     return (
-      <DashboardLayout title="Paramètres" subtitle="Agence, portail client et compte" maxWidth="5xl">
-        <SettingsSkeleton />
+      <DashboardLayout maxWidth="7xl">
+        {page ? null : <SettingsRootHeader />}
+        <SettingsSkeleton page={page} />
       </DashboardLayout>
     )
   }
-
-  const planLabel =
-    agency?.plan === 'freli'
-      ? FRELI_SUBSCRIPTION.name
-      : agency?.plan?.trim() || 'Accès Freli'
 
   const inviteAdminEmails = (import.meta.env.VITE_INVITE_ADMIN_EMAILS ?? '')
     .split(',')
@@ -662,392 +562,600 @@ export function Settings() {
   const isInviteAdmin =
     Boolean(accountEmail) && inviteAdminEmails.includes(accountEmail.trim().toLowerCase())
 
-  return (
-    <DashboardLayout title="Paramètres" subtitle="Agence, portail client et compte" maxWidth="5xl">
-      <div className="space-y-4">
-        <Card>
-          <div className="flex flex-wrap items-center gap-4">
-            {previewData.logoUrl ? (
-              <img
-                src={previewData.logoUrl}
-                alt=""
-                className="h-16 w-16 rounded-full border border-[var(--border)] object-cover"
-              />
-            ) : (
-              <div
-                className="flex h-16 w-16 items-center justify-center rounded-full font-display text-lg font-bold text-white"
-                style={{ backgroundColor: previewData.brandColor }}
-              >
-                {agencyName.trim().slice(0, 2).toUpperCase() || 'AG'}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="break-words font-display text-xl font-bold text-[var(--ink)]">
-                  {agencyName.trim() || 'Mon agence'}
-                </h2>
-                <span className="rounded-full bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-body font-medium text-[var(--accent)]">
-                  {planLabel}
-                </span>
-              </div>
-              <p className="mt-1 truncate text-sm font-body text-[var(--ink-muted)]">{accountEmail}</p>
-              {tagline.trim() ? (
-                <p className="mt-0.5 break-words text-sm font-body text-[var(--ink-soft)]">{tagline.trim()}</p>
-              ) : null}
-            </div>
-          </div>
-        </Card>
+  const r = draft.relances
+  const a = draft.agence
+  const bookingHint = describeBookingProvider(a.bookingUrl)
+  const activeAiModules = [draft.ia.extraction, draft.ia.contracts, r.aiEnabled].filter(Boolean).length
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[200px_1fr] lg:items-start">
-          <SettingsNav />
+  const summaries: Partial<Record<SettingsPageId, string>> = {
+    legal: draft.legal.siret.trim() ? 'Renseignées' : 'À compléter',
+    relances: r.autoEnabled ? `Après ${shortDelay(r.delayHours)}` : 'Désactivées',
+    ia: !aiAddonActive
+      ? 'Non incluse'
+      : `${activeAiModules} module${activeAiModules > 1 ? 's' : ''} actif${activeAiModules > 1 ? 's' : ''}`,
+    abonnement: aiAddonActive ? 'Freli + option IA' : 'Freli',
+  }
 
-          <div className="min-w-0 space-y-4">
-            <SettingsSection
-              id="settings-organisation"
-              icon="🏢"
-              title={agency ? 'Organisation' : 'Créer mon agence'}
-              description="Nom et logo affichés sur vos espaces clients et emails."
-            >
-              <div className="space-y-4">
-                <Input
-                  placeholder="Nom de l'agence"
-                  value={agencyName}
-                  onChange={(event) => setAgencyName(event.target.value)}
-                />
-                <LogoUpload
-                  currentUrl={agency?.logo_url ?? null}
-                  file={logoFile}
-                  onFileChange={setLogoFile}
-                  onError={setLogoError}
-                />
-                <div className="rounded-[var(--radius-sm)] bg-[var(--surface-warm)] p-3">
-                  <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Comment ça marche</p>
-                  <p className="mt-1.5 text-xs font-body leading-relaxed text-[var(--ink-muted)]">
-                    Le logo et le nom apparaissent en en-tête du portail client et dans les communications
-                    liées à vos projets.
-                  </p>
+  const pageHeader = (action?: ReactNode) =>
+    page ? (
+      <SettingsPageHeader
+        title={page.label}
+        description={page.description}
+        backTo={SETTINGS_ROOT}
+        level={isDesktop ? 2 : 1}
+        action={action}
+      />
+    ) : null
+
+  const renderPage = (id: SettingsPageId): ReactNode => {
+    switch (id) {
+      case 'agence':
+        return (
+          <>
+            {pageHeader()}
+            <div className="space-y-4">
+              <SettingsSection title={agency ? 'Identité' : 'Créer mon agence'}>
+                <div className="space-y-5">
+                  <Field label="Nom de l’agence" error={errorFor('agence', 'name')}>
+                    {({ invalid, ...control }) => (
+                      <Input
+                        {...control}
+                        invalid={invalid}
+                        autoComplete="organization"
+                        value={a.name}
+                        onChange={(event) => setField('agence', 'name', event.target.value)}
+                      />
+                    )}
+                  </Field>
+                  <div>
+                    <LogoUpload
+                      currentUrl={agency?.logo_url ?? null}
+                      file={logoFile}
+                      onFileChange={(file) => {
+                        setLogoFile(file)
+                        setFieldErrors((errors) => errors.filter((e) => e.field !== 'logo'))
+                      }}
+                      onError={(message) => {
+                        setLogoError(message)
+                        // Fichier refusé : on n'envoie pas non plus le logo choisi juste avant.
+                        if (message) setLogoFile(null)
+                      }}
+                    />
+                    {logoError ? (
+                      <p className="mt-1.5 text-sm font-body text-[var(--danger)]">{logoError}</p>
+                    ) : null}
+                  </div>
                 </div>
-                <Button onClick={handleSaveAgency} disabled={agencySaving}>
-                  {agencySaving ? 'Enregistrement…' : 'Enregistrer'}
-                </Button>
-              </div>
-            </SettingsSection>
+              </SettingsSection>
 
-            {agency?.id && (userId || sessionUserId) ? (
               <SettingsSection
-                id="settings-equipe"
-                icon="👥"
-                title="Équipe"
-                description="Partagez Freli avec vos collaborateurs (owner / member)."
+                title="Coordonnées"
+                description="Affichées sur le portail client pour que vos clients puissent vous joindre."
               >
+                <div className="space-y-5">
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    <Field label="Email de contact" optional error={errorFor('agence', 'contactEmail')}>
+                      {({ invalid, ...control }) => (
+                        <Input
+                          {...control}
+                          invalid={invalid}
+                          type="email"
+                          autoComplete="email"
+                          placeholder="contact@agence.fr"
+                          value={a.contactEmail}
+                          onChange={(event) => setField('agence', 'contactEmail', event.target.value)}
+                        />
+                      )}
+                    </Field>
+                    <Field label="Téléphone" optional error={errorFor('agence', 'contactPhone')}>
+                      {({ invalid, ...control }) => (
+                        <Input
+                          {...control}
+                          invalid={invalid}
+                          type="tel"
+                          autoComplete="tel"
+                          placeholder="06 12 34 56 78"
+                          value={a.contactPhone}
+                          onChange={(event) => setField('agence', 'contactPhone', event.target.value)}
+                        />
+                      )}
+                    </Field>
+                  </div>
+                  <Field label="Horaires de disponibilité" optional>
+                    {({ invalid, ...control }) => (
+                      <Input
+                        {...control}
+                        invalid={invalid}
+                        placeholder="Ex. Du lundi au vendredi, 9 h – 18 h"
+                        value={a.availability}
+                        onChange={(event) => setField('agence', 'availability', event.target.value)}
+                      />
+                    )}
+                  </Field>
+                  <Field
+                    label="Lien de prise de rendez-vous"
+                    optional
+                    error={errorFor('agence', 'bookingUrl')}
+                    hint={
+                      !bookingUrlSupported
+                        ? 'Bientôt disponible : ce réglage sera actif après la prochaine mise à jour de Freli.'
+                        : saved.agence.bookingUrl && !a.bookingUrl.trim()
+                          ? 'Sans lien par défaut, les étapes « Prise de rendez-vous » qui n’ont pas leur propre lien n’afficheront plus de calendrier à vos clients.'
+                          : (bookingHint ?? 'Calendly ou Cal.com recommandés.') +
+                            ' Repris automatiquement dans les étapes « Prise de rendez-vous » de vos checklists.'
+                    }
+                  >
+                    {({ invalid, ...control }) => (
+                      <Input
+                        {...control}
+                        invalid={invalid}
+                        type="url"
+                        inputMode="url"
+                        disabled={!bookingUrlSupported}
+                        placeholder="https://calendly.com/votre-nom/rendez-vous"
+                        value={a.bookingUrl}
+                        onChange={(event) => setField('agence', 'bookingUrl', event.target.value)}
+                        className="disabled:cursor-not-allowed disabled:opacity-60"
+                      />
+                    )}
+                  </Field>
+                </div>
+              </SettingsSection>
+            </div>
+          </>
+        )
+
+      case 'legal':
+        return (
+          <>
+            {pageHeader()}
+            <SettingsSection
+              title="Votre entreprise"
+              description="Cherchez votre entreprise pour remplir les champs automatiquement."
+            >
+              <AgencyLegalProfilePanel
+                legalForm={draft.legal.legalForm}
+                addressStreet={draft.legal.addressStreet}
+                addressPostalCode={draft.legal.addressPostalCode}
+                addressCity={draft.legal.addressCity}
+                siret={draft.legal.siret}
+                siren={draft.legal.siren}
+                shareCapital={draft.legal.shareCapital}
+                vatNumber={draft.legal.vatNumber}
+                rcsCity={draft.legal.rcsCity}
+                siretError={errorFor('legal', 'siret')}
+                onLegalFormChange={(v) => setLegalField('legalForm', v)}
+                onAddressStreetChange={(v) => setLegalField('addressStreet', v)}
+                onAddressPostalCodeChange={(v) => setLegalField('addressPostalCode', v)}
+                onAddressCityChange={(v) => setLegalField('addressCity', v)}
+                onSiretChange={(v) => setLegalField('siret', v)}
+                onShareCapitalChange={(v) => setLegalField('shareCapital', v, { manual: false })}
+                onVatNumberChange={(v) => setLegalField('vatNumber', v)}
+                onRcsCityChange={(v) => setLegalField('rcsCity', v, { manual: false })}
+                onCompanySelect={handleLegalCompanySelect}
+              />
+            </SettingsSection>
+            <p className="mt-4 px-1 text-sm font-body text-[var(--ink-muted)]">
+              IBAN, pénalités de retard et numérotation se règlent dans{' '}
+              <Link to="/dashboard/documents" className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">
+                Devis &amp; factures
+              </Link>
+              .
+            </p>
+          </>
+        )
+
+      case 'equipe':
+        return (
+          <>
+            {pageHeader()}
+            {agency?.id && (userId || sessionUserId) ? (
+              <SettingsSection title="Membres">
                 <TeamMembersPanel
                   agencyId={agency.id}
                   currentUserId={(userId ?? sessionUserId) as string}
                   isOwner={isOwner}
                 />
               </SettingsSection>
-            ) : null}
-
-            <SettingsSection
-              id="settings-legal"
-              icon="📋"
-              title="Informations légales"
-              description="Adresse, SIRET et mentions légales utilisées dans vos contrats générés par l'IA."
-            >
-              <AgencyLegalProfilePanel
-                legalForm={legalForm}
-                addressStreet={addressStreet}
-                addressPostalCode={addressPostalCode}
-                addressCity={addressCity}
-                siret={siret}
-                siren={siren}
-                shareCapital={shareCapital}
-                vatNumber={vatNumber}
-                rcsCity={rcsCity}
-                onLegalFormChange={(v) => { setLegalForm(v); markLegalManualEdit() }}
-                onAddressStreetChange={(v) => { setAddressStreet(v); markLegalManualEdit() }}
-                onAddressPostalCodeChange={(v) => { setAddressPostalCode(v); markLegalManualEdit() }}
-                onAddressCityChange={(v) => { setAddressCity(v); markLegalManualEdit() }}
-                onSiretChange={(v) => { setSiret(v); markLegalManualEdit() }}
-                onShareCapitalChange={setShareCapital}
-                onVatNumberChange={(v) => { setVatNumber(v); markLegalManualEdit() }}
-                onRcsCityChange={setRcsCity}
-                onCompanySelect={handleLegalCompanySelect}
-                onSave={handleSaveLegal}
-                saving={legalSaving}
-              />
-              <SectionMessage feedback={legalFeedback} />
-            </SettingsSection>
-
-            <SettingsSection
-              id="settings-portail"
-              icon="🎨"
-              title="Portail client"
-              description="Personnalisez l'expérience de vos clients pendant l'onboarding."
-            >
-              <PortalBrandingPanel
-                logoCurrentUrl={agency?.logo_url ?? null}
-                logoFile={logoFile}
-                onLogoFileChange={setLogoFile}
-                onLogoError={setLogoError}
-                logoError={logoError}
-                tagline={tagline}
-                onTaglineChange={setTagline}
-                welcomeMessage={welcomeMessage}
-                onWelcomeMessageChange={setWelcomeMessage}
-                brandColor={brandColor}
-                onBrandColorChange={setBrandColor}
-                contactEmail={contactEmail}
-                onContactEmailChange={setContactEmail}
-                contactPhone={contactPhone}
-                onContactPhoneChange={setContactPhone}
-                portfolioUrl={portfolioUrl}
-                onPortfolioUrlChange={setPortfolioUrl}
-                portfolioLabel={portfolioLabel}
-                onPortfolioLabelChange={setPortfolioLabel}
-                helpTitle={helpTitle}
-                onHelpTitleChange={setHelpTitle}
-                helpText={helpText}
-                onHelpTextChange={setHelpText}
-                availability={availability}
-                onAvailabilityChange={setAvailability}
-                previewData={previewData}
-                onSave={handleSaveAgency}
-                saving={agencySaving}
-                feedback={agencyFeedback}
-              />
-            </SettingsSection>
-
-            <SettingsSection
-              id="settings-relances"
-              icon="📬"
-              title="Relances automatiques"
-              description="Configurez les emails de relance envoyés aux clients dont la checklist est incomplète."
-            >
-              <ReminderSettingsPanel
-                agencyId={agency?.id ?? null}
-                enabled={autoRemindersEnabled}
-                delayHours={autoRemindersDelayHours}
-                onEnabledChange={setAutoRemindersEnabled}
-                onDelayChange={setAutoRemindersDelayHours}
-                onSave={handleSaveReminders}
-                saving={reminderSaving}
-                feedback={reminderFeedback}
-                aiEnabled={aiFlags.reminders}
-                aiTone={aiReminderTone}
-                aiAutoSend={aiReminderAutoSend}
-                aiMaxPerProject={aiReminderMax}
-                aiSendHourStart={aiReminderSendHourStart}
-                aiSendHourEnd={aiReminderSendHourEnd}
-                onAiToneChange={setAiReminderTone}
-                onAiAutoSendChange={setAiReminderAutoSend}
-                onAiMaxChange={setAiReminderMax}
-                onAiSendHourStartChange={setAiReminderSendHourStart}
-                onAiSendHourEndChange={setAiReminderSendHourEnd}
-              />
-            </SettingsSection>
-
-            <SettingsSection
-              id="settings-ia"
-              icon="✨"
-              title="Intelligence artificielle"
-              description="Activez les modules IA de Freli : extraction de documents, relances intelligentes et génération de contrats."
-            >
-              <AiModulesPanel
-                agencyId={agency?.id ?? null}
-                flags={aiFlags}
-                onFlagsChange={setAiFlags}
-                onSave={handleSaveAi}
-                saving={aiSaving}
-                feedback={aiFeedback}
-                aiAddonActive={aiAddonActive}
-                creditsBalance={aiCreditsBalance}
-                creditsLoading={aiCreditsLoading}
-              />
-              <ClauseLibraryPanel
-                agencyId={agency?.id ?? null}
-                enabled={aiAddonActive && aiFlags.contracts}
-              />
-              <AiUsagePanel agencyId={agency?.id ?? null} enabled={aiAddonActive} />
-            </SettingsSection>
-
-            <SettingsSection
-              id="settings-abonnement"
-              icon="💳"
-              title="Abonnement Freli"
-              description="Votre abonnement logiciel — distinct des paiements clients (Stripe Connect)."
-            >
-              {agency?.id ? <BillingStatusPanel agencyId={agency.id} /> : null}
-              {isInviteAdmin ? (
-                <div className="mt-6 border-t border-[var(--border)] pt-6">
-                  <h3 className="mb-3 font-display text-sm font-bold text-[var(--ink)]">
-                    Admin — liens de paiement
-                  </h3>
-                  <AdminSubscriptionPanel
-                    onFeedback={(type, text) => {
-                      showToast(text)
-                      if (type === 'error') {
-                        /* toast only */
-                      }
-                    }}
-                  />
-                </div>
-              ) : null}
-            </SettingsSection>
-
-            <SettingsSection
-              id="settings-compte"
-              icon="👤"
-              title="Mon compte"
-              description="Identifiants de connexion à Freli."
-            >
-              <div className="flex items-center gap-3 rounded-[var(--radius-sm)] bg-[var(--surface-warm)] px-4 py-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] font-body text-sm font-semibold text-[var(--accent)]">
-                  {accountInitials(accountEmail)}
-                </div>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-body font-medium text-[var(--ink)]">{accountEmail}</p>
-                  <p className="text-xs font-body text-[var(--ink-muted)]">Compte agence Freli</p>
-                </div>
-              </div>
-
-              <div className="mt-4 space-y-2">
-                <label
-                  htmlFor="settings-first-name"
-                  className="block text-sm font-body font-medium text-[var(--ink)]"
-                >
-                  Votre prénom
-                  <span className="ml-1 font-normal text-[var(--ink-muted)]">(facultatif)</span>
-                </label>
-                <p className="text-xs font-body text-[var(--ink-muted)]">
-                  Affiché dans le tableau de bord («{'\u00A0'}Bonjour,{'\u00A0'}…{'\u00A0'}»).
-                  Laissez vide pour un simple «{'\u00A0'}Bonjour{'\u00A0'}».
+            ) : (
+              <SettingsSection title="Membres">
+                <p className="text-sm font-body text-[var(--ink-muted)]">
+                  Enregistrez d’abord le nom de votre agence pour inviter des collaborateurs.
                 </p>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <Input
-                    id="settings-first-name"
-                    value={firstName}
-                    onChange={(event) => setFirstName(event.target.value)}
-                    placeholder="Ex. Théo"
-                    autoComplete="given-name"
-                    className="sm:max-w-xs"
-                  />
-                  <Button
-                    type="button"
-                    onClick={handleSaveFirstName}
-                    disabled={firstNameSaving}
-                    className="shrink-0"
+              </SettingsSection>
+            )}
+          </>
+        )
+
+      case 'portail':
+        return (
+          <>
+            {pageHeader(
+              <Button
+                variant="secondary"
+                className="min-h-11 !px-4 !py-0 xl:hidden"
+                onClick={() => setPreviewOpen(true)}
+              >
+                <Eye className="mr-2 h-4 w-4" aria-hidden />
+                Aperçu
+              </Button>,
+            )}
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px] xl:items-start">
+              <PortalBrandingPanel
+                tagline={draft.portail.tagline}
+                onTaglineChange={(v) => setField('portail', 'tagline', v)}
+                welcomeMessage={draft.portail.welcomeMessage}
+                onWelcomeMessageChange={(v) => setField('portail', 'welcomeMessage', v)}
+                brandColor={draft.portail.brandColor}
+                onBrandColorChange={(v) => setField('portail', 'brandColor', v)}
+                portfolioUrl={draft.portail.portfolioUrl}
+                onPortfolioUrlChange={(v) => setField('portail', 'portfolioUrl', v)}
+                portfolioLabel={draft.portail.portfolioLabel}
+                onPortfolioLabelChange={(v) => setField('portail', 'portfolioLabel', v)}
+                helpTitle={draft.portail.helpTitle}
+                onHelpTitleChange={(v) => setField('portail', 'helpTitle', v)}
+                helpText={draft.portail.helpText}
+                onHelpTextChange={(v) => setField('portail', 'helpText', v)}
+                agencyPagePath={settingsPagePath('agence')}
+                errors={{ portfolioUrl: errorFor('portail', 'portfolioUrl') ?? undefined }}
+              />
+              <aside aria-label="Aperçu du portail" className="sticky top-[7.5rem] hidden self-start xl:block">
+                <PortalPreviewLink data={previewData} />
+              </aside>
+            </div>
+            {previewOpen ? (
+              <PreviewSheet onClose={() => setPreviewOpen(false)}>
+                <PortalPreviewLink data={previewData} />
+              </PreviewSheet>
+            ) : null}
+          </>
+        )
+
+      case 'relances':
+        return (
+          <>
+            {pageHeader()}
+            <ReminderSettingsPanel
+              agencyId={agency?.id ?? null}
+              enabled={r.autoEnabled}
+              delayHours={r.delayHours}
+              onEnabledChange={(v) => setField('relances', 'autoEnabled', v)}
+              onDelayChange={(v) => setField('relances', 'delayHours', v)}
+              reloadKey={savedCount}
+              aiAvailable={aiAddonActive}
+              aiEnabled={r.aiEnabled}
+              onAiEnabledChange={(v) => setField('relances', 'aiEnabled', v)}
+              aiTone={r.aiTone}
+              aiAutoSend={r.aiAutoSend}
+              aiMaxPerProject={r.aiMax}
+              aiSendHourStart={r.aiHourStart}
+              aiSendHourEnd={r.aiHourEnd}
+              onAiToneChange={(v) => setField('relances', 'aiTone', v)}
+              onAiAutoSendChange={(v) => setField('relances', 'aiAutoSend', v)}
+              onAiMaxChange={(v) => setField('relances', 'aiMax', v)}
+              onAiSendHourStartChange={(v) => {
+                setField('relances', 'aiHourStart', v)
+                setFieldErrors((errors) => errors.filter((e) => e.field !== 'hours'))
+              }}
+              onAiSendHourEndChange={(v) => {
+                setField('relances', 'aiHourEnd', v)
+                setFieldErrors((errors) => errors.filter((e) => e.field !== 'hours'))
+              }}
+              creditsExhausted={aiAddonActive && !aiCreditsLoading && aiCreditsBalance === 0}
+              subscriptionPath={settingsPagePath('abonnement')}
+            />
+          </>
+        )
+
+      case 'ia':
+        return (
+          <>
+            {pageHeader()}
+            <AiModulesPanel
+              flags={draft.ia}
+              onFlagsChange={(flags) => setDraft((current) => ({ ...current, ia: { ...flags } }))}
+              aiAddonActive={aiAddonActive}
+              creditsBalance={aiCreditsBalance}
+              creditsLoading={aiCreditsLoading}
+              remindersAiEnabled={r.aiEnabled}
+              remindersPath={settingsPagePath('relances')}
+              subscriptionPath={settingsPagePath('abonnement')}
+              clausesPath="/dashboard/templates?onglet=clauses"
+            />
+          </>
+        )
+
+      case 'compte':
+        return (
+          <>
+            {pageHeader()}
+            <div className="space-y-4">
+              <SettingsSection title="Profil">
+                <div className="space-y-5">
+                  <Field label="Email de connexion" hint="Pour le changer, écrivez au support.">
+                    {({ invalid, ...control }) => (
+                      <Input {...control} invalid={invalid} value={accountEmail} readOnly className="bg-[var(--surface-warm)]" />
+                    )}
+                  </Field>
+                  <Field
+                    className="sm:max-w-sm"
+                    label="Votre prénom"
+                    optional
+                    hint="Affiché dans le tableau de bord (« Bonjour, … »)."
+                    error={errorFor('compte', 'firstName')}
                   >
-                    {firstNameSaving ? 'Enregistrement…' : 'Enregistrer'}
+                    {({ invalid, ...control }) => (
+                      <Input
+                        {...control}
+                        invalid={invalid}
+                        value={draft.compte.firstName}
+                        onChange={(event) => setField('compte', 'firstName', event.target.value)}
+                        autoComplete="given-name"
+                      />
+                    )}
+                  </Field>
+                </div>
+              </SettingsSection>
+
+              <SettingsSection title="Sécurité">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-base font-body font-medium text-[var(--ink)]">Mot de passe</p>
+                    <p className="text-sm font-body text-[var(--ink-muted)]">
+                      Changez-le dès que vous pensez qu’il a pu être vu.
+                    </p>
+                  </div>
+                  <Button variant="secondary" className="min-h-11 !py-0" onClick={() => setPasswordDialog(true)}>
+                    Modifier
                   </Button>
                 </div>
-                <SectionMessage feedback={firstNameFeedback} />
-              </div>
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)] pt-5">
+                  <div>
+                    <p className="text-base font-body font-medium text-[var(--ink)]">Déconnexion</p>
+                    <p className="text-sm font-body text-[var(--ink-muted)]">Sur cet appareil uniquement.</p>
+                  </div>
+                  <Button variant="secondary" className="min-h-11 !py-0" onClick={handleLogout}>
+                    Se déconnecter
+                  </Button>
+                </div>
+              </SettingsSection>
 
-              {!showPasswordForm ? (
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordForm(true)}
-                  className="mt-4 text-sm font-body font-medium text-[var(--accent)] underline-offset-2 hover:underline"
+              <SettingsSection title="Aide et informations légales">
+                <div className="space-y-3 text-sm font-body text-[var(--ink-soft)]">
+                  <p>
+                    Une question, un souci ?{' '}
+                    <a href={supportMailto} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">
+                      {SUPPORT_EMAIL}
+                    </a>
+                  </p>
+                  <p className="text-[var(--ink-muted)]">
+                    Pour supprimer votre compte et vos données, écrivez à cette même adresse.
+                  </p>
+                  <p className="flex flex-wrap gap-x-4">
+                    <Link to="/confidentialite" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">
+                      Confidentialité
+                    </Link>
+                    <Link
+                      to="/conditions-utilisation"
+                      className="inline-flex min-h-11 items-center underline-offset-2 hover:underline"
+                    >
+                      Conditions d’utilisation
+                    </Link>
+                  </p>
+                </div>
+              </SettingsSection>
+            </div>
+          </>
+        )
+
+      case 'abonnement':
+        return (
+          <>
+            {pageHeader()}
+            <div className="space-y-4">
+              <SettingsSection title="Formule">
+                {agency?.id ? <BillingStatusPanel agencyId={agency.id} /> : null}
+                <p className="mt-3 text-sm font-body text-[var(--ink-muted)]">
+                  Les paiements de vos clients passent par Stripe, à configurer dans{' '}
+                  <Link to="/dashboard/integrations" className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">
+                    Intégrations
+                  </Link>
+                  .
+                </p>
+              </SettingsSection>
+
+              <SettingsSection
+                title="Option Modules IA"
+                description={
+                  aiAddonActive
+                    ? aiCreditsBalance === 0 && !aiCreditsLoading
+                      ? AI_CREDITS_EXHAUSTED_MESSAGE
+                      : `${aiCreditsLoading ? '…' : aiCreditsBalance ?? '—'} sur ${FRELI_AI_ADDON.includedCreditsPerMonth} crédits restants ce mois-ci. 1 crédit = 1 document lu, 1 relance rédigée ou 1 contrat.`
+                    : `Lecture des documents, relances et contrats rédigés par l’IA : ${FRELI_AI_ADDON.monthlyLabelHt} par mois, ${FRELI_AI_ADDON.includedCreditsPerMonth} crédits inclus.`
+                }
+              >
+                {aiAddonActive ? (
+                  <AiUsagePanel agencyId={agency?.id ?? null} enabled={aiAddonActive} />
+                ) : (
+                  <a
+                    href={`${supportMailto}?subject=${encodeURIComponent('Ajouter l’option Modules IA')}`}
+                    className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] bg-[var(--accent)] px-5 text-sm font-body font-medium text-[var(--white)] transition hover:brightness-95"
+                  >
+                    Demander l’option IA
+                  </a>
+                )}
+              </SettingsSection>
+
+              {isInviteAdmin ? (
+                <Link
+                  to="/dashboard/admin/abonnements"
+                  className="inline-flex min-h-11 items-center px-1 text-sm font-body font-medium text-[var(--accent)] underline-offset-2 hover:underline"
                 >
-                  Modifier le mot de passe
-                </button>
-              ) : (
-                <div className="mt-4 space-y-3">
+                  Outil admin : liens de paiement
+                </Link>
+              ) : null}
+            </div>
+          </>
+        )
+    }
+  }
+
+  const dirtyPages = dirty as SettingsPageId[]
+
+  return (
+    <DashboardLayout maxWidth="7xl">
+      {pageId ? (
+        <div className="grid min-w-0 gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
+          {/* « Paramètres » et le menu restent fixes pendant le défilement (ordinateur). */}
+          <div className="sticky top-0 -mt-8 hidden self-start pt-8 lg:block">
+            <SettingsRootTitle />
+            <SettingsNav activeId={pageId} dirtyIds={dirtyPages} />
+          </div>
+          <div
+            data-settings-content
+            className={`min-w-0 ${pageId === 'portail' ? 'max-w-6xl' : 'max-w-3xl'}`}
+          >
+            {/* Pendant l'enregistrement, rien ne peut être saisi (la page est rechargée ensuite). */}
+            <fieldset disabled={saving} className="m-0 min-w-0 border-0 p-0">
+              {renderPage(pageId)}
+            </fieldset>
+            {isDirty ? (
+              <SettingsSaveBar
+                summary={describeDirtySections(dirty)}
+                invalidCount={fieldErrors.length}
+                error={saveError}
+                saving={saving}
+                onSave={() => void handleSaveAll()}
+                onDiscard={handleDiscard}
+                onShowFirstError={() => focusFirstError(fieldErrors)}
+              />
+            ) : null}
+          </div>
+        </div>
+      ) : (
+        <>
+          <SettingsRootHeader />
+          <SettingsIndexList
+            agencyName={a.name}
+            logoUrl={previewData.logoUrl}
+            brandColor={previewData.brandColor}
+            summaries={summaries}
+            dirtyIds={dirtyPages}
+            supportHref={supportMailto}
+            onLogout={handleLogout}
+          />
+          {isDirty ? (
+            <SettingsSaveBar
+              summary={describeDirtySections(dirty)}
+              invalidCount={fieldErrors.length}
+              error={saveError}
+              saving={saving}
+              onSave={() => void handleSaveAll()}
+              onDiscard={handleDiscard}
+              onShowFirstError={() => focusFirstError(fieldErrors)}
+            />
+          ) : null}
+        </>
+      )}
+
+      {blocker.state === 'blocked' ? (
+        <ConfirmDialog
+          title="Quitter sans enregistrer ?"
+          confirmLabel="Quitter sans enregistrer"
+          cancelLabel="Rester sur la page"
+          initialFocus="cancel"
+          tone="danger"
+          onConfirm={() => blocker.proceed()}
+          onCancel={() => blocker.reset()}
+        >
+          <p>
+            Vos modifications ({dirty.map((section) => SETTINGS_SECTION_LABELS[section]).join(', ')})
+            ne sont pas enregistrées et seront perdues.
+          </p>
+        </ConfirmDialog>
+      ) : null}
+
+      {logoutPrompt ? (
+        <ConfirmDialog
+          title="Se déconnecter sans enregistrer ?"
+          confirmLabel="Se déconnecter"
+          cancelLabel="Rester sur la page"
+          initialFocus="cancel"
+          tone="danger"
+          onConfirm={() => {
+            setLogoutPrompt(false)
+            void signOutNow()
+          }}
+          onCancel={() => setLogoutPrompt(false)}
+        >
+          <p>Vos modifications ne sont pas enregistrées et seront perdues.</p>
+        </ConfirmDialog>
+      ) : null}
+
+      {passwordDialog ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="password-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center modal-backdrop p-4"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && !passwordSaving) closePasswordDialog()
+          }}
+        >
+          <form
+            className="modal-panel w-full max-w-md rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-5"
+            onSubmit={(event) => {
+              event.preventDefault()
+              void handleChangePassword()
+            }}
+          >
+            <h2 id="password-dialog-title" className="font-display text-lg font-bold text-[var(--ink)]">
+              Nouveau mot de passe
+            </h2>
+            <div className="mt-4 space-y-4">
+              <Field label="Nouveau mot de passe" hint={`${MIN_PASSWORD_LENGTH} caractères minimum.`}>
+                {({ invalid, ...control }) => (
                   <Input
+                    {...control}
+                    invalid={invalid}
                     type="password"
-                    placeholder="Nouveau mot de passe"
+                    autoComplete="new-password"
+                    autoFocus
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                   />
+                )}
+              </Field>
+              <Field label="Confirmer le mot de passe" error={passwordError}>
+                {({ invalid, ...control }) => (
                   <Input
+                    {...control}
+                    invalid={invalid}
                     type="password"
-                    placeholder="Confirmer le mot de passe"
+                    autoComplete="new-password"
                     value={passwordConfirm}
                     onChange={(event) => setPasswordConfirm(event.target.value)}
                   />
-                  <div className="flex flex-wrap gap-2">
-                    <Button onClick={handleChangePassword} disabled={passwordSaving}>
-                      {passwordSaving ? 'Mise à jour…' : 'Mettre à jour'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => {
-                        setShowPasswordForm(false)
-                        setPassword('')
-                        setPasswordConfirm('')
-                        setPasswordFeedback(null)
-                      }}
-                    >
-                      Annuler
-                    </Button>
-                  </div>
-                </div>
-              )}
-              <SectionMessage feedback={passwordFeedback} />
-            </SettingsSection>
-
-            <SettingsSection
-              id="settings-aide"
-              icon="💬"
-              title="Aide & accès"
-              description="Support, abonnement et documents légaux."
-            >
-              <p className="text-sm font-body leading-relaxed text-[var(--ink-muted)]">
-                Questions sur votre abonnement Freli ou votre accès ? Contactez le support. Les
-                paiements de vos clients se configurent dans Intégrations (Stripe Connect).
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                <a
-                  href={supportMailto}
-                  className="inline-flex max-w-full break-words whitespace-normal rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-5 py-2.5 text-sm font-body font-medium text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  Contacter le support ({SUPPORT_EMAIL})
-                </a>
-                <Link
-                  to="/dashboard/integrations"
-                  className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-5 py-2.5 text-sm font-body font-medium text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  Intégrations
-                </Link>
-                <Link
-                  to="/confidentialite"
-                  className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-5 py-2.5 text-sm font-body font-medium text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  Confidentialité
-                </Link>
-                <Link
-                  to="/conditions-utilisation"
-                  className="inline-flex rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-5 py-2.5 text-sm font-body font-medium text-[var(--ink)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                >
-                  Conditions d&apos;utilisation
-                </Link>
-              </div>
-            </SettingsSection>
-
-            <Card className="border border-[var(--border)]">
-              <h2 className="font-display text-lg font-semibold text-[var(--ink)]">Session</h2>
-              <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
-                Déconnexion sur cet appareil. La suppression de compte se fait sur demande au support.
-              </p>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-                <p className="text-[13px] font-body text-[var(--ink-soft)]">{accountEmail}</p>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-5 py-2.5 text-sm font-body font-medium text-[var(--ink)] transition hover:border-[var(--ink-muted)]"
-                >
-                  Se déconnecter
-                </button>
-              </div>
-            </Card>
-          </div>
+                )}
+              </Field>
+            </div>
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="secondary" className="min-h-11 !py-0" onClick={closePasswordDialog} disabled={passwordSaving}>
+                Annuler
+              </Button>
+              <Button type="submit" className="min-h-11 !py-0" disabled={passwordSaving}>
+                {passwordSaving ? 'Mise à jour…' : 'Changer le mot de passe'}
+              </Button>
+            </div>
+          </form>
         </div>
-      </div>
+      ) : null}
 
       {toast ? (
-        <div className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2 text-sm font-body text-[var(--white)] shadow-lg md:bottom-8">
+        <div
+          role="status"
+          className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2 text-sm font-body text-[var(--white)] shadow-lg md:bottom-8"
+        >
           {toast}
         </div>
       ) : null}

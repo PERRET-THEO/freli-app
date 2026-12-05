@@ -1,4 +1,4 @@
-import { Button, Input } from '../ui'
+import { Field, Input, Select } from '../ui'
 import { LEGAL_FORM_OPTIONS } from '../../lib/agencyLegal'
 import { CompanySearchAutocomplete } from '../company/CompanySearchAutocomplete'
 import type { CompanyLookupResult } from '../../lib/companyLookup'
@@ -13,6 +13,7 @@ type AgencyLegalProfilePanelProps = {
   shareCapital: string
   vatNumber: string
   rcsCity: string
+  siretError?: string | null
   onLegalFormChange: (value: string) => void
   onAddressStreetChange: (value: string) => void
   onAddressPostalCodeChange: (value: string) => void
@@ -22,8 +23,6 @@ type AgencyLegalProfilePanelProps = {
   onVatNumberChange: (value: string) => void
   onRcsCityChange: (value: string) => void
   onCompanySelect: (company: CompanyLookupResult) => void
-  onSave: () => void
-  saving: boolean
 }
 
 export function AgencyLegalProfilePanel({
@@ -36,6 +35,7 @@ export function AgencyLegalProfilePanel({
   shareCapital,
   vatNumber,
   rcsCity,
+  siretError = null,
   onLegalFormChange,
   onAddressStreetChange,
   onAddressPostalCodeChange,
@@ -45,16 +45,11 @@ export function AgencyLegalProfilePanel({
   onVatNumberChange,
   onRcsCityChange,
   onCompanySelect,
-  onSave,
-  saving,
 }: AgencyLegalProfilePanelProps) {
+  // Un auto-entrepreneur n'a ni capital social ni immatriculation au RCS.
+  const isSoleTrader = legalForm === 'Auto-entrepreneur'
   return (
     <div className="space-y-4">
-      <p className="text-xs font-body leading-relaxed text-[var(--ink-muted)]">
-        Ces informations complètent automatiquement vos contrats et propositions générés par
-        l&apos;IA (blocs DE / POUR, pied de page, mentions légales).
-      </p>
-
       <CompanySearchAutocomplete
         label="Rechercher mon entreprise"
         placeholder="Nom de votre entreprise ou SIRET/SIREN"
@@ -63,67 +58,112 @@ export function AgencyLegalProfilePanel({
         currentSiren={siren.trim() || null}
       />
 
-      <div>
-        <label className="mb-1.5 block text-sm font-body font-medium text-[var(--ink-soft)]">
-          Forme juridique
-        </label>
-        <select
-          value={legalForm}
-          onChange={(e) => onLegalFormChange(e.target.value)}
-          className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 text-sm font-body text-[var(--ink)] outline-none transition focus:border-[var(--accent)]"
-        >
-          <option value="">— Sélectionner —</option>
-          {LEGAL_FORM_OPTIONS.map((option) => (
-            <option key={option} value={option}>
-              {option}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Field label="Forme juridique">
+        {({ invalid, ...control }) => (
+          <Select
+            {...control}
+            invalid={invalid}
+            value={legalForm}
+            onChange={(e) => onLegalFormChange(e.target.value)}
+          >
+            <option value="">— Sélectionner —</option>
+            {LEGAL_FORM_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </Select>
+        )}
+      </Field>
 
-      <Input
-        placeholder="Adresse (rue, numéro)"
-        value={addressStreet}
-        onChange={(e) => onAddressStreetChange(e.target.value)}
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
-          placeholder="Code postal"
-          value={addressPostalCode}
-          onChange={(e) => onAddressPostalCodeChange(e.target.value)}
-        />
-        <Input
-          placeholder="Ville"
-          value={addressCity}
-          onChange={(e) => onAddressCityChange(e.target.value)}
-        />
+      <Field label="Adresse">
+        {({ invalid, ...control }) => (
+          <Input
+            {...control}
+            invalid={invalid}
+            autoComplete="street-address"
+            placeholder="Rue et numéro"
+            value={addressStreet}
+            onChange={(e) => onAddressStreetChange(e.target.value)}
+          />
+        )}
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-[minmax(0,10rem)_1fr]">
+        <Field label="Code postal">
+          {({ invalid, ...control }) => (
+            <Input
+              {...control}
+              invalid={invalid}
+              autoComplete="postal-code"
+              inputMode="numeric"
+              value={addressPostalCode}
+              onChange={(e) => onAddressPostalCodeChange(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field label="Ville">
+          {({ invalid, ...control }) => (
+            <Input
+              {...control}
+              invalid={invalid}
+              autoComplete="address-level2"
+              value={addressCity}
+              onChange={(e) => onAddressCityChange(e.target.value)}
+            />
+          )}
+        </Field>
       </div>
-      <Input
-        placeholder="SIRET (14 chiffres)"
-        value={siret}
-        onChange={(e) => onSiretChange(e.target.value.replace(/\s+/g, ''))}
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
-          placeholder="Capital social (ex. 1 000 €)"
-          value={shareCapital}
-          onChange={(e) => onShareCapitalChange(e.target.value)}
-        />
-        <Input
-          placeholder="N° TVA intracommunautaire"
-          value={vatNumber}
-          onChange={(e) => onVatNumberChange(e.target.value)}
-        />
+      <Field className="sm:max-w-xs" label="SIRET" hint="14 chiffres." error={siretError}>
+        {({ invalid, ...control }) => (
+          <Input
+            {...control}
+            invalid={invalid}
+            inputMode="numeric"
+            value={siret}
+            autoComplete="off"
+            onChange={(e) => onSiretChange(e.target.value)}
+          />
+        )}
+      </Field>
+      <div className={`grid gap-3 ${isSoleTrader ? '' : 'sm:grid-cols-2'}`}>
+        {isSoleTrader ? null : (
+        <Field label="Capital social" optional>
+          {({ invalid, ...control }) => (
+            <Input
+              {...control}
+              invalid={invalid}
+              placeholder="Ex. 1 000 €"
+              value={shareCapital}
+              onChange={(e) => onShareCapitalChange(e.target.value)}
+            />
+          )}
+        </Field>
+        )}
+        <Field label="N° de TVA intracommunautaire" optional>
+          {({ invalid, ...control }) => (
+            <Input
+              {...control}
+              invalid={invalid}
+              placeholder="Ex. FR12345678901"
+              value={vatNumber}
+              onChange={(e) => onVatNumberChange(e.target.value)}
+            />
+          )}
+        </Field>
       </div>
-      <Input
-        placeholder="Ville du RCS (ex. Paris)"
-        value={rcsCity}
-        onChange={(e) => onRcsCityChange(e.target.value)}
-      />
-
-      <Button onClick={onSave} disabled={saving}>
-        {saving ? 'Enregistrement…' : 'Enregistrer les informations légales'}
-      </Button>
+      {isSoleTrader ? null : (
+      <Field label="Ville d’immatriculation (RCS)" optional>
+        {({ invalid, ...control }) => (
+          <Input
+            {...control}
+            invalid={invalid}
+            placeholder="Ex. Paris"
+            value={rcsCity}
+            onChange={(e) => onRcsCityChange(e.target.value)}
+          />
+        )}
+      </Field>
+      )}
     </div>
   )
 }

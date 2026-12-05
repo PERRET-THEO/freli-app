@@ -1,33 +1,24 @@
 import { useRef } from 'react'
+import { Link } from 'react-router-dom'
+import { Plus } from 'lucide-react'
 import { BrandColorPicker } from './BrandColorPicker'
-import { LogoUpload } from './LogoUpload'
-import { PortalPreviewLink } from './PortalPreviewLink'
-import { Button, Input } from '../ui'
-import type { PortalPreviewData } from '../../lib/agencyBranding'
+import { SettingsSection } from './SettingsSection'
+import { Field, Input, Textarea } from '../ui'
 import {
   DEFAULT_PORTAL_WELCOME,
   insertWelcomeVariable,
   PORTAL_WELCOME_VARIABLES,
 } from '../../lib/portalWelcomeTemplate'
 
-type SectionFeedback = { type: 'success' | 'error'; text: string } | null
+export type PortalFieldErrors = Partial<Record<'portfolioUrl', string>>
 
 type PortalBrandingPanelProps = {
-  logoCurrentUrl: string | null
-  logoFile: File | null
-  onLogoFileChange: (file: File | null) => void
-  onLogoError: (error: string | null) => void
-  logoError: string | null
   tagline: string
   onTaglineChange: (value: string) => void
   welcomeMessage: string
   onWelcomeMessageChange: (value: string) => void
   brandColor: string
   onBrandColorChange: (value: string) => void
-  contactEmail: string
-  onContactEmailChange: (value: string) => void
-  contactPhone: string
-  onContactPhoneChange: (value: string) => void
   portfolioUrl: string
   onPortfolioUrlChange: (value: string) => void
   portfolioLabel: string
@@ -36,30 +27,19 @@ type PortalBrandingPanelProps = {
   onHelpTitleChange: (value: string) => void
   helpText: string
   onHelpTextChange: (value: string) => void
-  availability: string
-  onAvailabilityChange: (value: string) => void
-  previewData: PortalPreviewData
-  onSave: () => void
-  saving: boolean
-  feedback: SectionFeedback
+  /** Adresse de la page Profil de l'agence (coordonnées reprises dans le bloc d'aide). */
+  agencyPagePath: string
+  errors?: PortalFieldErrors
 }
 
+/** Réglages du portail client, en blocs courts ; l'aperçu est affiché à côté par la page. */
 export function PortalBrandingPanel({
-  logoCurrentUrl,
-  logoFile,
-  onLogoFileChange,
-  onLogoError,
-  logoError,
   tagline,
   onTaglineChange,
   welcomeMessage,
   onWelcomeMessageChange,
   brandColor,
   onBrandColorChange,
-  contactEmail,
-  onContactEmailChange,
-  contactPhone,
-  onContactPhoneChange,
   portfolioUrl,
   onPortfolioUrlChange,
   portfolioLabel,
@@ -68,145 +48,145 @@ export function PortalBrandingPanel({
   onHelpTitleChange,
   helpText,
   onHelpTextChange,
-  availability,
-  onAvailabilityChange,
-  previewData,
-  onSave,
-  saving,
-  feedback,
+  agencyPagePath,
+  errors = {},
 }: PortalBrandingPanelProps) {
   const welcomeTextareaRef = useRef<HTMLTextAreaElement | null>(null)
 
+  const insertVariable = (token: string) => {
+    const el = welcomeTextareaRef.current
+    const cursor = el?.selectionStart ?? welcomeMessage.length
+    onWelcomeMessageChange(insertWelcomeVariable(welcomeMessage, token, cursor))
+    requestAnimationFrame(() => {
+      if (!el) return
+      const next = cursor + token.length
+      el.focus()
+      el.setSelectionRange(next, next)
+    })
+  }
+
   return (
     <div className="space-y-4">
-      <LogoUpload
-        currentUrl={logoCurrentUrl}
-        file={logoFile}
-        onFileChange={onLogoFileChange}
-        onError={onLogoError}
-      />
-      {logoError ? (
-        <p className="text-sm font-body text-[var(--danger)]">{logoError}</p>
-      ) : null}
-      <Input
-        placeholder="Sous-titre (ex. Studio créatif à Paris)"
-        value={tagline}
-        onChange={(event) => onTaglineChange(event.target.value)}
-      />
-      <div>
-        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-          <label className="block text-sm font-body font-medium text-[var(--ink-soft)]">
-            Message d&apos;accueil
-          </label>
-          <label className="flex items-center gap-1.5 text-xs font-body text-[var(--ink-muted)]">
-            Insérer
-            <select
-              className="rounded border border-[var(--border)] bg-[var(--white)] px-2 py-1 text-xs text-[var(--ink)] outline-none focus:border-[var(--accent)]"
-              defaultValue=""
-              onChange={(event) => {
-                const token = event.target.value
-                if (!token) return
-                const el = welcomeTextareaRef.current
-                const cursor = el?.selectionStart ?? welcomeMessage.length
-                onWelcomeMessageChange(insertWelcomeVariable(welcomeMessage, token, cursor))
-                event.target.value = ''
-                requestAnimationFrame(() => {
-                  if (!el) return
-                  const next = cursor + token.length
-                  el.focus()
-                  el.setSelectionRange(next, next)
-                })
-              }}
-              aria-label="Insérer une variable"
-            >
-              <option value="" disabled>
-                Variable…
-              </option>
-              {PORTAL_WELCOME_VARIABLES.map((v) => (
-                <option key={v.key} value={v.token}>
-                  {v.label}
-                </option>
-              ))}
-            </select>
-          </label>
+      <SettingsSection title="Apparence">
+        <BrandColorPicker value={brandColor} onChange={onBrandColorChange} />
+      </SettingsSection>
+
+      <SettingsSection title="Accueil" description="Le premier écran que voit votre client.">
+        <div className="space-y-4">
+          <Field label="Sous-titre" optional hint="Affiché sous le nom de l’agence.">
+            {({ invalid, ...control }) => (
+              <Input
+                {...control}
+                invalid={invalid}
+                placeholder="Ex. Studio créatif à Paris"
+                value={tagline}
+                onChange={(event) => onTaglineChange(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field
+            label="Message d’accueil"
+            optional
+            hint="Laissez vide pour le message par défaut. Les retours à la ligne sont conservés. Valeur de repli si l’info manque : {{client.entreprise|votre entreprise}}."
+          >
+            {({ invalid, ...control }) => (
+              <>
+                <Textarea
+                  {...control}
+                  invalid={invalid}
+                  ref={welcomeTextareaRef}
+                  value={welcomeMessage}
+                  onChange={(event) => onWelcomeMessageChange(event.target.value)}
+                  placeholder={DEFAULT_PORTAL_WELCOME}
+                  rows={4}
+                />
+                <div className="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Insérer une information personnalisée">
+                  {PORTAL_WELCOME_VARIABLES.map((variable) => (
+                    <button
+                      key={variable.key}
+                      type="button"
+                      onClick={() => insertVariable(variable.token)}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--white)] px-3 text-sm font-body text-[var(--ink-soft)] transition hover:border-[var(--accent)] hover:text-[var(--ink)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden />
+                      {variable.label}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </Field>
         </div>
-        <textarea
-          ref={welcomeTextareaRef}
-          value={welcomeMessage}
-          onChange={(event) => onWelcomeMessageChange(event.target.value)}
-          placeholder={DEFAULT_PORTAL_WELCOME}
-          rows={3}
-          className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 text-sm font-body text-[var(--ink)] outline-none transition focus:border-[var(--accent)]"
-        />
-        <p className="mt-1 break-all text-xs font-body text-[var(--ink-muted)]">
-          Variables : {'{{client.prenom}}'}, {'{{client.entreprise}}'}, {'{{projet.nom}}'},{' '}
-          {'{{agence.nom}}'}. Repli : {'{{client.entreprise|votre entreprise}}'}. Les retours à
-          la ligne sont conservés.
-        </p>
-      </div>
-      <BrandColorPicker value={brandColor} onChange={onBrandColorChange} />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
-          type="email"
-          placeholder="Email de contact (optionnel)"
-          value={contactEmail}
-          onChange={(event) => onContactEmailChange(event.target.value)}
-        />
-        <Input
-          type="tel"
-          placeholder="Téléphone (optionnel)"
-          value={contactPhone}
-          onChange={(event) => onContactPhoneChange(event.target.value)}
-        />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Input
-          type="url"
-          placeholder="Portfolio https://… (optionnel)"
-          value={portfolioUrl}
-          onChange={(event) => onPortfolioUrlChange(event.target.value)}
-        />
-        <Input
-          placeholder="Libellé du bouton portfolio"
-          value={portfolioLabel}
-          onChange={(event) => onPortfolioLabelChange(event.target.value)}
-        />
-      </div>
-      <div className="space-y-3 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-warm)] p-4">
-        <p className="text-sm font-body font-medium text-[var(--ink-soft)]">
-          Bloc « Besoin d&apos;aide ? »
-        </p>
-        <Input
-          placeholder="Titre"
-          value={helpTitle}
-          onChange={(event) => onHelpTitleChange(event.target.value)}
-        />
-        <textarea
-          value={helpText}
-          onChange={(event) => onHelpTextChange(event.target.value)}
-          placeholder="Texte d'accompagnement (optionnel)"
-          rows={2}
-          className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 text-sm font-body text-[var(--ink)] outline-none transition focus:border-[var(--accent)]"
-        />
-        <Input
-          placeholder="Horaires (ex. Lun–Ven 9h–18h)"
-          value={availability}
-          onChange={(event) => onAvailabilityChange(event.target.value)}
-        />
-      </div>
-      <PortalPreviewLink data={previewData} />
-      <Button onClick={onSave} disabled={saving}>
-        {saving ? 'Enregistrement…' : 'Enregistrer les paramètres'}
-      </Button>
-      {feedback ? (
-        <p
-          className={`text-sm font-body ${
-            feedback.type === 'success' ? 'text-[var(--mint-ink)]' : 'text-[var(--danger)]'
-          }`}
-        >
-          {feedback.text}
-        </p>
-      ) : null}
+      </SettingsSection>
+
+      <SettingsSection
+        title="Bouton portfolio"
+        description="Un lien vers vos réalisations, à côté du bouton « Commencer »."
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Adresse du portfolio" optional error={errors.portfolioUrl}>
+            {({ invalid, ...control }) => (
+              <Input
+                {...control}
+                invalid={invalid}
+                type="url"
+                inputMode="url"
+                placeholder="https://…"
+                value={portfolioUrl}
+                onChange={(event) => onPortfolioUrlChange(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Texte du bouton" optional>
+            {({ invalid, ...control }) => (
+              <Input
+                {...control}
+                invalid={invalid}
+                placeholder="Voir nos réalisations"
+                value={portfolioLabel}
+                onChange={(event) => onPortfolioLabelChange(event.target.value)}
+              />
+            )}
+          </Field>
+        </div>
+      </SettingsSection>
+
+      <SettingsSection
+        title="Bloc d’aide"
+        description={
+          <>
+            En bas du portail. L’email, le téléphone et les horaires viennent de votre{' '}
+            <Link to={agencyPagePath} className="font-medium text-[var(--accent)] underline-offset-2 hover:underline">
+              profil d’agence
+            </Link>
+            .
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <Field label="Titre">
+            {({ invalid, ...control }) => (
+              <Input
+                {...control}
+                invalid={invalid}
+                value={helpTitle}
+                onChange={(event) => onHelpTitleChange(event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label="Texte d’accompagnement" optional>
+            {({ invalid, ...control }) => (
+              <Textarea
+                {...control}
+                invalid={invalid}
+                value={helpText}
+                onChange={(event) => onHelpTextChange(event.target.value)}
+                rows={2}
+              />
+            )}
+          </Field>
+        </div>
+      </SettingsSection>
     </div>
   )
 }

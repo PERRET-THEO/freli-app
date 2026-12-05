@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { ImageUp } from 'lucide-react'
 
 const MAX_RASTER_BYTES = 2 * 1024 * 1024
 const MAX_SVG_BYTES = 512 * 1024
@@ -80,15 +81,11 @@ export function LogoUpload({ currentUrl, file, onFileChange, onError }: LogoUplo
   const displayUrl = previewUrl ?? currentUrl
 
   return (
-    <div className="space-y-2">
-      <p className="text-sm font-body font-medium text-[var(--ink-soft)]">Logo de l&apos;agence</p>
+    <div>
+      <p id="logo-upload-label" className="mb-1.5 text-sm font-body font-medium text-[var(--ink-soft)]">
+        Logo de l’agence
+      </p>
       <div
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') inputRef.current?.click()
-        }}
-        onClick={() => inputRef.current?.click()}
         onDragOver={(e) => {
           e.preventDefault()
           setDragOver(true)
@@ -99,51 +96,59 @@ export function LogoUpload({ currentUrl, file, onFileChange, onError }: LogoUplo
           setDragOver(false)
           validateAndSet(e.dataTransfer.files?.[0] ?? null)
         }}
-        className={`flex min-w-0 cursor-pointer flex-col items-center justify-center rounded-[var(--radius-md)] border-2 border-dashed px-4 py-8 text-center transition sm:px-6 ${
-          dragOver
-            ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
-            : 'border-[var(--border)] bg-[var(--surface-warm)] hover:border-[var(--accent)]'
+        className={`flex min-w-0 items-center gap-4 rounded-[var(--radius-md)] border border-dashed p-3 transition ${
+          dragOver ? 'border-[var(--accent)] bg-[var(--accent-soft)]' : 'border-[var(--border)]'
         }`}
       >
         {displayUrl ? (
           <img
             src={displayUrl}
             alt="Aperçu du logo"
-            className="h-20 w-20 rounded-[var(--radius-sm)] border border-[var(--border)] object-contain bg-[var(--white)] p-1"
+            className="h-16 w-16 shrink-0 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] object-contain p-1"
           />
         ) : (
-          <div className="flex h-20 w-20 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--white)] text-3xl">
-            🏢
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--surface-warm)] text-[var(--ink-muted)]">
+            <ImageUp className="h-7 w-7" strokeWidth={1.5} aria-hidden />
           </div>
         )}
-        <p className="mt-3 max-w-full break-words text-sm font-body font-medium text-[var(--ink)]">
-          {file ? file.name : 'Glissez une image ou cliquez pour parcourir'}
-        </p>
-        <p className="mt-1 max-w-full break-words text-xs font-body text-[var(--ink-muted)]">
-          SVG recommandé pour un logo net sur tous les écrans ; PNG/WebP aussi acceptés (max 2 Mo /
-          512 Ko SVG).
-        </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => inputRef.current?.click()}
+              aria-describedby="logo-upload-hint"
+              className="inline-flex min-h-11 items-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 text-sm font-body font-medium text-[var(--ink)] transition hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            >
+              {displayUrl ? 'Changer le logo' : 'Choisir un logo'}
+            </button>
+            {file ? (
+              <button
+                type="button"
+                onClick={() => {
+                  onFileChange(null)
+                  onError(null)
+                  if (inputRef.current) inputRef.current.value = ''
+                }}
+                className="inline-flex min-h-11 items-center px-2 text-sm font-body text-[var(--ink-muted)] underline-offset-2 hover:text-[var(--ink)] hover:underline"
+              >
+                Annuler ce choix
+              </button>
+            ) : null}
+          </div>
+          <p id="logo-upload-hint" className="mt-1 break-words text-xs font-body text-[var(--ink-muted)]">
+            {file ? `${file.name} · ` : ''}SVG recommandé, ou PNG, JPG, WebP (2 Mo max).
+          </p>
+        </div>
       </div>
       <input
         ref={inputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg"
         className="sr-only"
+        tabIndex={-1}
+        aria-hidden
         onChange={(e) => validateAndSet(e.target.files?.[0] ?? null)}
       />
-      {file ? (
-        <button
-          type="button"
-          onClick={() => {
-            onFileChange(null)
-            onError(null)
-            if (inputRef.current) inputRef.current.value = ''
-          }}
-          className="text-xs font-body text-[var(--ink-muted)] underline hover:text-[var(--ink)]"
-        >
-          Retirer la sélection
-        </button>
-      ) : null}
     </div>
   )
 }

@@ -25,6 +25,10 @@ type ChecklistTemplatesManagerProps = {
   agencyLoading?: boolean
   contractTemplates: ContractTemplateOption[]
   onActionsReady?: (actions: { openCreate: () => void }) => void
+  /** Lien de rendez-vous par défaut de l'agence (agencies.booking_url). */
+  defaultScheduleUrl?: string | null
+  defaultScheduleUrlSupported?: boolean
+  onDefaultScheduleUrlSaved?: (url: string) => void
 }
 
 export function ChecklistTemplatesManager({
@@ -32,6 +36,9 @@ export function ChecklistTemplatesManager({
   agencyLoading = false,
   contractTemplates,
   onActionsReady,
+  defaultScheduleUrl = null,
+  defaultScheduleUrlSupported = false,
+  onDefaultScheduleUrlSaved,
 }: ChecklistTemplatesManagerProps) {
   const [agencyId, setAgencyId] = useState<string | null>(agencyIdProp)
   const resolvedAgencyId = agencyIdProp ?? agencyId
@@ -254,6 +261,9 @@ export function ChecklistTemplatesManager({
           initialTemplate={editingTemplate ?? undefined}
           onClose={closeForm}
           onSaved={handleSaved}
+          defaultScheduleUrl={defaultScheduleUrl}
+          defaultScheduleUrlSupported={defaultScheduleUrlSupported}
+          onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
         />
       ) : null}
     </div>

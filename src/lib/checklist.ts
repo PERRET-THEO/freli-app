@@ -436,6 +436,11 @@ export function updateAiSignatureBrief(
 
 type ValidateChecklistOptions = {
   hasDefaultContract?: boolean
+  /**
+   * L'agence a enregistré un lien de rendez-vous par défaut : une étape
+   * « Prise de rendez-vous » sans lien propre l'utilisera dans le portail.
+   */
+  hasDefaultScheduleUrl?: boolean
   aiContractsEnabled?: boolean
   /** Prix du projet : requis pour qu'une étape « Paiement » ait un montant. */
   priceEur?: number | null
@@ -453,6 +458,7 @@ export function validateChecklist(
 ): string | null {
   const {
     hasDefaultContract = false,
+    hasDefaultScheduleUrl = false,
     aiContractsEnabled = false,
     priceEur = null,
     context = 'project',
@@ -486,6 +492,12 @@ export function validateChecklist(
 
     if (item.type === 'schedule') {
       const scheduleUrl = item.scheduleUrl ?? ''
+      if (!scheduleUrl.trim()) {
+        // Lien vide = lien par défaut de l'agence, résolu à l'affichage du portail.
+        // Un modèle ne fige pas d'URL ; un projet exige qu'un défaut existe.
+        if (context === 'template' || hasDefaultScheduleUrl) continue
+        return `L'item « ${item.label.trim()} » : ajoutez un lien de réservation, ou enregistrez votre lien par défaut dans Paramètres › Profil de l’agence.`
+      }
       if (isFreliPortalUrl(scheduleUrl)) {
         return `L'item « ${item.label.trim()} » : collez un lien Calendly ou Cal.com, pas le lien du portail Freli.`
       }
@@ -504,7 +516,7 @@ export function validateChecklist(
 
     if (source === 'ai_generate') {
       if (!aiContractsEnabled) {
-        return 'Activez la génération de contrats dans Paramètres → Intelligence artificielle.'
+        return 'Activez la génération de contrats dans Paramètres › Modules IA.'
       }
       if (!item.contractBrief?.trim() || item.contractBrief.trim().length < 20) {
         return `Le brief du contrat pour « ${item.label.trim()} » doit contenir au moins 20 caractères.`

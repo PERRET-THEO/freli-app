@@ -50,6 +50,9 @@ const ProjectDetail = lazy(() =>
   import('./pages/ProjectDetail').then((m) => ({ default: m.ProjectDetail })),
 )
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })))
+const AdminSubscriptions = lazy(() =>
+  import('./pages/AdminSubscriptions').then((m) => ({ default: m.AdminSubscriptions })),
+)
 const Templates = lazy(() => import('./pages/Templates').then((m) => ({ default: m.Templates })))
 const Clients = lazy(() => import('./pages/Clients').then((m) => ({ default: m.Clients })))
 const ClientDetail = lazy(() =>
@@ -335,7 +338,7 @@ function App() {
                 }
               />
               <Route
-                path="/dashboard/settings"
+                path="/dashboard/settings/*"
                 element={
                   <LazyPage>
                     <Settings />
@@ -387,6 +390,14 @@ function App() {
                 element={
                   <LazyPage>
                     <SalesDocumentEditor />
+                  </LazyPage>
+                }
+              />
+              <Route
+                path="/dashboard/admin/abonnements"
+                element={
+                  <LazyPage>
+                    <AdminSubscriptions />
                   </LazyPage>
                 }
               />

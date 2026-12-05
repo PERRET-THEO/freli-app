@@ -81,7 +81,7 @@ export function PortalPreview() {
               Desktop
             </button>
           </div>
-          <Link to="/dashboard/settings#settings-portail" className="font-body text-xs text-[var(--accent)] underline">
+          <Link to="/dashboard/settings/portail" className="font-body text-xs text-[var(--accent)] underline">
             Retour
           </Link>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   isSirenOrSiret,
   searchCompanies,
@@ -25,6 +25,7 @@ export function CompanySearchAutocomplete({
   showRefresh = false,
   currentSiren = null,
 }: CompanySearchAutocompleteProps) {
+  const inputId = useId()
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<CompanyLookupResult[]>([])
   const [open, setOpen] = useState(false)
@@ -117,13 +118,18 @@ export function CompanySearchAutocomplete({
   return (
     <div ref={containerRef} className="relative">
       {label ? (
-        <label className="mb-1.5 block text-sm font-body font-medium text-[var(--ink-soft)]">
+        <label
+          htmlFor={inputId}
+          className="mb-1.5 block text-sm font-body font-medium text-[var(--ink-soft)]"
+        >
           {label}
         </label>
       ) : null}
       <div className="flex gap-2">
         <div className="relative min-w-0 flex-1">
           <input
+            id={inputId}
+            aria-label={label ? undefined : placeholder}
             role="combobox"
             aria-expanded={open}
             aria-autocomplete="list"

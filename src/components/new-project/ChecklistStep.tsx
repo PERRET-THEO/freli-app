@@ -17,6 +17,10 @@ type ChecklistStepProps = {
   aiContractsEnabled: boolean
   hasDefaultContract: boolean
   defaultContractBrief: string
+  /** Lien de rendez-vous par défaut de l'agence (agencies.booking_url). */
+  defaultScheduleUrl?: string | null
+  defaultScheduleUrlSupported?: boolean
+  onDefaultScheduleUrlSaved?: (url: string) => void
   priceEur: number | null
   createdProjectId: string | null
   needsContractStep: boolean
@@ -43,6 +47,9 @@ export function ChecklistStep({
   aiContractsEnabled,
   hasDefaultContract,
   defaultContractBrief,
+  defaultScheduleUrl = null,
+  defaultScheduleUrlSupported = false,
+  onDefaultScheduleUrlSaved,
   priceEur,
   createdProjectId,
   needsContractStep,
@@ -118,6 +125,9 @@ export function ChecklistStep({
           aiContractsEnabled={aiContractsEnabled}
           hasDefaultContract={hasDefaultContract}
           defaultContractBrief={defaultContractBrief}
+          defaultScheduleUrl={defaultScheduleUrl}
+          defaultScheduleUrlSupported={defaultScheduleUrlSupported}
+          onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
           priceEur={priceEur}
           onTemplatesChanged={onTemplatesChanged}
           onTemplateApplied={onTemplateApplied}

@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Button } from '../ui'
 
 type ConfirmDialogProps = {
   title: string
   children: ReactNode
   confirmLabel: string
+  cancelLabel?: string
+  /** Bouton qui reçoit le focus à l'ouverture : « annuler » pour une action qui fait perdre quelque chose. */
+  initialFocus?: 'confirm' | 'cancel'
   busy?: boolean
   tone?: 'primary' | 'danger'
   onConfirm: () => void
@@ -15,6 +17,8 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  cancelLabel = 'Annuler',
+  initialFocus = 'confirm',
   busy = false,
   tone = 'primary',
   onConfirm,
@@ -22,11 +26,28 @@ export function ConfirmDialog({
 }: ConfirmDialogProps) {
   const titleId = useId()
   const confirmRef = useRef<HTMLButtonElement>(null)
+  const cancelRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
-    confirmRef.current?.focus()
+    ;(initialFocus === 'cancel' ? cancelRef : confirmRef).current?.focus()
+    // Focus initial seulement à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !busy) onCancel()
+      // Le focus reste dans la fenêtre : Tab passe d'un bouton à l'autre.
+      if (e.key === 'Tab') {
+        const buttons = [cancelRef.current, confirmRef.current].filter(
+          (el): el is HTMLButtonElement => Boolean(el) && !el?.disabled,
+        )
+        if (buttons.length === 0) return
+        const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
+        e.preventDefault()
+        const step = e.shiftKey ? -1 : 1
+        buttons[(index + step + buttons.length) % buttons.length].focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -44,16 +65,22 @@ export function ConfirmDialog({
           {title}
         </h2>
         <div className="mt-2 space-y-2 text-sm font-body text-[var(--ink-soft)]">{children}</div>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" className="px-4 py-2" onClick={onCancel} disabled={busy}>
-            Annuler
-          </Button>
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="inline-flex w-full items-center justify-center rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] min-h-11 px-4 text-sm sm:w-auto font-body font-medium text-[var(--ink)] transition hover:border-[var(--accent)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {cancelLabel}
+          </button>
           <button
             ref={confirmRef}
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`inline-flex items-center justify-center rounded-[var(--radius-sm)] px-4 py-2 text-sm font-body font-medium text-[var(--white)] transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+            className={`inline-flex w-full items-center justify-center rounded-[var(--radius-sm)] min-h-11 px-4 text-sm sm:w-auto font-body font-medium text-[var(--white)] transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
               tone === 'danger'
                 ? 'bg-[#c2410c] focus-visible:outline-[#c2410c]'
                 : 'bg-[var(--accent)] focus-visible:outline-[var(--accent)]'

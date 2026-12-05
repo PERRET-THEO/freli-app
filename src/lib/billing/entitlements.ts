@@ -34,6 +34,10 @@ export const FRELI_AI_ADDON = {
   extraPackLabelHt: '15 € HT',
 } as const
 
+/** Solde de crédits IA à zéro : ce qui continue et ce qui s'arrête jusqu'au renouvellement. */
+export const AI_CREDITS_EXHAUSTED_MESSAGE =
+  'Crédits IA épuisés : jusqu’au renouvellement, les relances automatiques partent avec le message type et les modules IA sont en pause.'
+
 export const FRELI_PLAN_FEATURES = [
   'Portail client + formulaire + upload + signature native',
   'Autofill SIREN / SIRET',

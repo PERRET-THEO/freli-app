@@ -123,7 +123,7 @@ export function InvoicingSettingsDialog({ agencyId, onClose, onSaved }: Props) {
             <div className="rounded-[var(--radius-sm)] border border-[var(--status-blocked-border)] bg-[var(--status-blocked-soft)] px-3 py-2 text-sm text-[var(--status-blocked)]">
               Informations légales incomplètes ({missingLegal.join(', ')}) : elles sont obligatoires sur
               vos factures.{' '}
-              <Link to="/dashboard/settings#settings-legal" className="font-semibold underline">
+              <Link to="/dashboard/settings/legal" className="font-semibold underline">
                 Compléter
               </Link>
             </div>

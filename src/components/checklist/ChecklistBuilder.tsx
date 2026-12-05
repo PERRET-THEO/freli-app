@@ -28,6 +28,10 @@ type ChecklistBuilderProps = {
   hasDefaultContract?: boolean
   defaultContractBrief?: string
   priceEur?: number | null
+  /** Lien de rendez-vous par défaut de l'agence (agencies.booking_url). */
+  defaultScheduleUrl?: string | null
+  defaultScheduleUrlSupported?: boolean
+  onDefaultScheduleUrlSaved?: (url: string) => void
 }
 
 const selectCls =
@@ -47,6 +51,9 @@ export function ChecklistBuilder({
   hasDefaultContract = false,
   defaultContractBrief = '',
   priceEur = null,
+  defaultScheduleUrl = null,
+  defaultScheduleUrlSupported = false,
+  onDefaultScheduleUrlSaved,
 }: ChecklistBuilderProps) {
   const [selectedTemplate, setSelectedTemplate] = useState('')
   const [loadingTemplate, setLoadingTemplate] = useState(false)
@@ -207,6 +214,11 @@ export function ChecklistBuilder({
           hasDefaultContract={hasDefaultContract}
           defaultContractBrief={defaultContractBrief}
           priceEur={priceEur}
+          defaultScheduleUrl={defaultScheduleUrl}
+          defaultScheduleUrlSupported={defaultScheduleUrlSupported}
+          onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
+          agencyId={agencyId ?? undefined}
+          context="project"
         />
       </div>
 

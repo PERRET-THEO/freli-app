@@ -23,6 +23,7 @@ import { isCronAuthorized } from '../_shared/cronAuth.ts'
 import {
   afterAiGeneration,
   afterAiSend,
+  isAiSaturationError,
   planDueReminder,
   runWithConcurrency,
   usesAiReminders,
@@ -219,10 +220,14 @@ serve(async (req) => {
       return draft
     }
 
+    /** Coupe-circuit : quota IA épuisé → on n'appelle plus l'IA jusqu'au prochain batch. */
+    let aiSaturated = false
+
     async function generateDraft(
       projectId: string,
       behavior: Awaited<ReturnType<typeof resolveProjectBehavior>>,
     ): Promise<{ ok: boolean; timedOut: boolean; reminderId: string | null }> {
+      if (aiSaturated) return { ok: false, timedOut: false, reminderId: null }
       const result = await invokeWithTimeout(
         'generate-smart-reminder',
         {
@@ -239,7 +244,12 @@ serve(async (req) => {
       if (result.timedOut) s.timedOut += 1
       const payload = result.data as { error?: string; skipped?: boolean; reminderId?: string } | null
       if (result.error || payload?.error) {
-        console.error('Smart reminder generation failed for', projectId, result.error?.message ?? payload?.error)
+        const message = result.error?.message ?? payload?.error ?? null
+        console.error('Smart reminder generation failed for', projectId, message)
+        if (isAiSaturationError(message) && !aiSaturated) {
+          aiSaturated = true
+          console.warn('IA saturée (quota épuisé) : plus de génération dans ce batch, relances classiques.')
+        }
         return { ok: false, timedOut: result.timedOut, reminderId: null }
       }
       if (payload?.skipped || !payload?.reminderId) {
@@ -409,7 +419,7 @@ serve(async (req) => {
     s.pregenDeferred = await runWithConcurrency(
       notDue,
       CONCURRENCY,
-      () => elapsed() < PREGEN_START_BUDGET_MS,
+      () => !aiSaturated && elapsed() < PREGEN_START_BUDGET_MS,
       async ({ project, items }) => {
         try {
           const behavior = await resolveProjectBehavior(supabase, {

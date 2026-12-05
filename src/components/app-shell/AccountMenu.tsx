@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ChevronUp, LogOut, Moon, Settings, Sun } from 'lucide-react'
+import { ChevronUp, LifeBuoy, LogOut, Moon, Settings, Sun } from 'lucide-react'
 import { useAgencySession } from '../../contexts/AgencyContext'
 import { supabase } from '../../lib/supabase'
+import { supportMailto } from '../../lib/support'
 import { useAppChrome } from './appChromeContext'
 import { NavIcon } from './NavIcon'
 
@@ -97,6 +98,15 @@ export function AccountMenu() {
             <NavIcon icon={Settings} size="sm" />
             Paramètres
           </Link>
+          <a
+            href={supportMailto}
+            role="menuitem"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-2 px-3 py-2 font-body text-sm text-[var(--nav-fg)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg-strong)]"
+          >
+            <NavIcon icon={LifeBuoy} size="sm" />
+            Aide et support
+          </a>
           <button
             type="button"
             role="menuitem"

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { ScheduleBookingStep } from '../components/onboarding/ScheduleBookingStep'
+import { resolveScheduleUrl, withSchedulePrefill } from '../lib/scheduleEmbed'
 import { PortalCompletedState } from '../components/portal/PortalCompletedState'
 import { PortalFooter } from '../components/portal/PortalFooter'
 import { PortalWelcomeHero } from '../components/portal/PortalWelcomeHero'
@@ -111,6 +112,8 @@ type ProjectRecord = {
   payment_unlock_mode?: string | null
   payment_unlocked_at?: string | null
   last_payment_email_sent_at?: string | null
+  /** Lien de rendez-vous par défaut de l'agence (étapes sans lien propre). */
+  agency_booking_url?: string | null
   agencies?: AgencyPortalRelation | AgencyPortalRelation[] | null
 }
 
@@ -277,6 +280,18 @@ export function ClientPortal() {
   const clientCompanyDisplay = stripSireneAcronym(project?.client_company_name ?? '')
   const projectDisplayName =
     project?.name?.trim() || project?.client_name?.trim() || 'votre projet'
+  /**
+   * Étape « Prise de rendez-vous » : lien propre à l'étape, sinon lien par défaut
+   * de l'agence ; nom et email du client pré-remplis (Calendly / Cal.com).
+   */
+  const scheduleUrlFor = (itemUrl: string | null | undefined): string | null => {
+    const resolved = resolveScheduleUrl(itemUrl, project?.agency_booking_url)
+    if (!resolved) return null
+    return withSchedulePrefill(resolved, {
+      name: clientDisplayName || project?.client_name,
+      email: project?.client_email,
+    })
+  }
   const portalWelcomeMessage = renderPortalWelcome(agencyRelation?.portal_welcome_message, {
     'client.prenom': clientFirstName,
     'client.entreprise': clientCompanyDisplay,
@@ -1328,7 +1343,7 @@ export function ClientPortal() {
 
                     {item.type === 'schedule' && !item.completed && (
                       <ScheduleBookingStep
-                        scheduleUrl={item.config?.scheduleUrl}
+                        scheduleUrl={scheduleUrlFor(item.config?.scheduleUrl)}
                         agencyName={agencyName}
                         isSaving={isSaving}
                         onConfirm={() => {

@@ -35,6 +35,12 @@ export type PortalLoadedProject = {
   amount_type?: string | null
   deposit_percent?: number | null
   last_payment_email_sent_at?: string | null
+  /**
+   * Lien de rendez-vous par défaut de l'agence (agencies.booking_url), utilisé
+   * par les étapes « Prise de rendez-vous » sans lien propre. Absent tant que
+   * la migration 202612051600_agency_booking_url n'est pas appliquée.
+   */
+  agency_booking_url?: string | null
 }
 
 export type PortalBranding = {

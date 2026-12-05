@@ -41,6 +41,14 @@ type ChecklistItemsEditorProps = {
   defaultContractBrief?: string
   emptyMessage?: string
   priceEur?: number | null
+  /** Lien de rendez-vous par défaut de l'agence (étapes « Prise de rendez-vous »). */
+  defaultScheduleUrl?: string | null
+  /** false tant que la colonne `agencies.booking_url` n'existe pas en base. */
+  defaultScheduleUrlSupported?: boolean
+  onDefaultScheduleUrlSaved?: (url: string) => void
+  agencyId?: string
+  /** Projet en cours de création ou modèle réutilisable (formulation de l'UI). */
+  context?: 'project' | 'template'
 }
 
 export function ChecklistItemsEditor({
@@ -52,6 +60,11 @@ export function ChecklistItemsEditor({
   defaultContractBrief = '',
   emptyMessage = 'Checklist vide. Choisissez un modèle ou ajoutez des items ci-dessous.',
   priceEur = null,
+  defaultScheduleUrl = null,
+  defaultScheduleUrlSupported = false,
+  onDefaultScheduleUrlSaved,
+  agencyId,
+  context = 'project',
 }: ChecklistItemsEditorProps) {
   const [newItemLabel, setNewItemLabel] = useState('')
   const [newItemType, setNewItemType] = useState<ChecklistItemType>('text')
@@ -145,6 +158,7 @@ export function ChecklistItemsEditor({
                     } else if (nextType === 'choice') {
                       updateItem(item.id, { ...reset, choiceOptions: [] })
                     } else if (nextType === 'schedule') {
+                      // Lien vide = lien par défaut de l'agence.
                       updateItem(item.id, { ...reset, scheduleUrl: '' })
                     } else {
                       updateItem(item.id, reset)
@@ -216,6 +230,11 @@ export function ChecklistItemsEditor({
                   item={item}
                   priceEur={priceEur}
                   onChange={(patch) => updateItem(item.id, patch)}
+                  defaultScheduleUrl={defaultScheduleUrl}
+                  defaultScheduleUrlSupported={defaultScheduleUrlSupported}
+                  onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
+                  agencyId={agencyId}
+                  context={context}
                 />
               )}
 

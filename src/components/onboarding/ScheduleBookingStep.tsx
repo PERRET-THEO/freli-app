@@ -3,6 +3,7 @@ import { Button } from '../ui'
 import {
   getScheduleProvider,
   isScheduleBookingMessage,
+  isTrustedScheduleOrigin,
   toScheduleEmbedUrl,
 } from '../../lib/scheduleEmbed'
 
@@ -42,6 +43,9 @@ export function ScheduleBookingStep({
     if (!canEmbed) return
 
     const onMessage = (event: MessageEvent) => {
+      // Seuls les widgets Calendly / Cal.com peuvent valider l'étape :
+      // une autre fenêtre (onglet ouvrant, iframe tierce) est ignorée.
+      if (!isTrustedScheduleOrigin(event.origin)) return
       if (!isScheduleBookingMessage(event.data)) return
       if (confirmedRef.current) return
       confirmedRef.current = true

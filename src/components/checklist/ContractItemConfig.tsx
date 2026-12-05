@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import type { ContractSource, DraftChecklistItem } from '../../lib/checklist'
 
 type ContractTemplateOption = { id: string; name: string }
@@ -64,9 +63,14 @@ export function ContractItemConfig({
             {contractTemplates.length === 0 ? (
               <span className="mt-1 block text-[var(--ink-muted)]">
                 Aucun modèle —{' '}
-                <Link to="/dashboard/templates" className="text-[var(--accent)] underline">
+                <a
+                  href="/dashboard/templates"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--accent)] underline"
+                >
                   ajouter un contrat
-                </Link>
+                </a>
               </span>
             ) : null}
           </span>
@@ -111,9 +115,14 @@ export function ContractItemConfig({
         ) : (
           <p className="text-xs font-body text-[var(--ink-muted)]">
             Génération IA désactivée — activez-la dans{' '}
-            <Link to="/dashboard/settings" className="text-[var(--accent)] underline">
-              Paramètres → Intelligence artificielle
-            </Link>
+            <a
+              href="/dashboard/settings/ia"
+              target="_blank"
+              rel="noreferrer"
+              className="text-[var(--accent)] underline"
+            >
+              Paramètres › Modules IA
+            </a>
             .
           </p>
         )}
@@ -146,9 +155,14 @@ export function ContractItemConfig({
             {!hasDefaultContract ? (
               <span className="mt-1 block text-[var(--ink-muted)]">
                 Aucun modèle par défaut — définissez-en un dans{' '}
-                <Link to="/dashboard/templates" className="text-[var(--accent)] underline">
+                <a
+                  href="/dashboard/templates"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[var(--accent)] underline"
+                >
                   Modèles &amp; signature
-                </Link>
+                </a>
                 .
               </span>
             ) : null}

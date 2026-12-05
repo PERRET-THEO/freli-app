@@ -62,10 +62,42 @@ describe('validateChecklist — étapes de choix', () => {
 })
 
 describe('validateChecklist — étapes de rendez-vous', () => {
-  it('exige un lien de réservation valide', () => {
+  it('exige un lien sur un projet quand l’agence n’a pas de lien par défaut', () => {
     const items = [createDraftItem('Kickoff', 'schedule', { scheduleUrl: '' })]
     expect(validateChecklist(items)).toBe(
+      "L'item « Kickoff » : ajoutez un lien de réservation, ou enregistrez votre lien par défaut dans Paramètres › Profil de l’agence.",
+    )
+    expect(validateChecklist(items, { hasDefaultScheduleUrl: false })).toMatch(
+      /ajoutez un lien de réservation/,
+    )
+  })
+
+  it('accepte un lien vide quand l’agence a un lien par défaut', () => {
+    const items = [createDraftItem('Kickoff', 'schedule', { scheduleUrl: '  ' })]
+    expect(validateChecklist(items, { hasDefaultScheduleUrl: true })).toBeNull()
+  })
+
+  it('accepte un lien vide dans un modèle (le défaut est résolu dans le portail)', () => {
+    const items = [createDraftItem('Kickoff', 'schedule', { scheduleUrl: '' })]
+    expect(validateChecklist(items, { context: 'template' })).toBeNull()
+  })
+
+  it('contrôle toujours un lien saisi, même avec un défaut', () => {
+    const items = [createDraftItem('Kickoff', 'schedule', { scheduleUrl: 'pas une url' })]
+    expect(validateChecklist(items, { hasDefaultScheduleUrl: true })).toBe(
       "L'item « Kickoff » nécessite un lien de réservation valide.",
+    )
+    expect(validateChecklist(items, { context: 'template' })).toBe(
+      "L'item « Kickoff » nécessite un lien de réservation valide.",
+    )
+  })
+
+  it('refuse le lien portail Freli dans un modèle', () => {
+    const items = [
+      createDraftItem('Kickoff', 'schedule', { scheduleUrl: 'https://app.freli.fr/p/abc' }),
+    ]
+    expect(validateChecklist(items, { context: 'template' })).toMatch(
+      /pas le lien du portail Freli/,
     )
   })
 
@@ -106,6 +138,13 @@ describe('buildChecklistItemConfig / readChecklistItemConfig', () => {
       choiceOptions: [' Standard ', '', 'Premium'],
     })
     expect(buildChecklistItemConfig(item)).toEqual({ choiceOptions: ['Standard', 'Premium'] })
+  })
+
+  it("n'écrit pas de lien de rendez-vous vide (le portail utilise le défaut de l'agence)", () => {
+    expect(buildChecklistItemConfig(createDraftItem('Kickoff', 'schedule'))).toBeNull()
+    expect(
+      buildChecklistItemConfig(createDraftItem('Kickoff', 'schedule', { scheduleUrl: '   ' })),
+    ).toBeNull()
   })
 
   it('normalise le lien de rendez-vous', () => {

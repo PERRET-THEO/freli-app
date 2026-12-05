@@ -99,6 +99,7 @@ export function AdminSubscriptionPanel({ onFeedback }: Props) {
         </p>
         <Input
           type="email"
+          aria-label="Email du prospect"
           placeholder="email@prospect.fr"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
