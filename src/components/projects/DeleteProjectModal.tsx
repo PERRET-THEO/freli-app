@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import { Button, Card } from '../ui'
+import { Button, Card, useEscapeKey } from '../ui'
 
 type DeleteProjectModalProps = {
   /** Titre affiché du projet (projects.name, ou le nom du client à défaut). */
@@ -23,6 +23,7 @@ export function DeleteProjectModal({
   onConfirm,
 }: DeleteProjectModalProps) {
   const titleId = useId()
+  useEscapeKey(onCancel, !loading)
 
   return (
     <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4">
@@ -43,7 +44,8 @@ export function DeleteProjectModal({
           </p>
         ) : null}
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <Button variant="secondary" onClick={onCancel} disabled={loading}>
+          {/* Focus sur Annuler : la suppression est définitive. */}
+          <Button variant="secondary" onClick={onCancel} disabled={loading} autoFocus>
             Annuler
           </Button>
           <button

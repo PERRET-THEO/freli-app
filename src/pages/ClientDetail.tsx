@@ -9,7 +9,7 @@ import { ClientProjectRow, type ClientProjectListItem } from '../components/clie
 import { ClientRecordHeader } from '../components/client/ClientRecordHeader'
 import { ClientSalesDocumentsPanel } from '../components/sales/ClientSalesDocumentsPanel'
 import { useAgencySession } from '../contexts/AgencyContext'
-import { Button, Card } from '../components/ui'
+import { Button, Card, useConfirm } from '../components/ui'
 import { useClientFieldSave } from '../hooks/useClientFieldSave'
 import {
   mergeClientActivityEvents,
@@ -324,6 +324,7 @@ export function ClientDetail() {
     })
   }
 
+  const { confirm, confirmDialog } = useConfirm()
   const handleDelete = async () => {
     if (!client || !id) return
     if (projects.length > 0) {
@@ -331,9 +332,12 @@ export function ClientDetail() {
       return
     }
     if (
-      !window.confirm(
-        `Supprimer le client ${client.first_name} ${client.last_name} ? Cette action est définitive.`,
-      )
+      !(await confirm({
+        title: 'Supprimer ce client ?',
+        message: `${client.first_name} ${client.last_name} sera définitivement supprimé.`,
+        confirmLabel: 'Supprimer',
+        tone: 'danger',
+      }))
     ) {
       return
     }
@@ -370,100 +374,103 @@ export function ClientDetail() {
   }
 
   return (
-    <DashboardLayout maxWidth="5xl">
-      <ClientRecordHeader
-        client={client}
-        activeProjectCount={activeProjectCount}
-        portalToken={portalToken}
-        onCopyPortalLink={() => {
-          if (!portalToken) return
-          navigator.clipboard
-            .writeText(`${window.location.origin}/p/${portalToken}`)
-            .then(
-              () => showToast('Lien portail copié'),
-              () => showToast('Impossible de copier le lien'),
-            )
-        }}
-        onDelete={() => {
-          void handleDelete()
-        }}
-      />
-
-      <div className="mt-6 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] lg:items-start lg:gap-6">
-        {/* Colonne gauche seule : propriétés sticky — ne pas y empiler Documents (grid auto-flow). */}
-        <div className="order-3 lg:order-1 lg:sticky lg:top-6 lg:self-start">
-          <ClientPropertyPanel
-            client={client}
-            statuses={fieldSave.statuses}
-            errors={fieldSave.errors}
-            onSaveField={(field, raw) =>
-              fieldSave.saveField(field as Parameters<typeof fieldSave.saveField>[0], raw)
-            }
-            onScheduleSaveField={(field, raw) =>
-              fieldSave.scheduleSaveField(
-                field as Parameters<typeof fieldSave.scheduleSaveField>[0],
-                raw,
+    <>
+      {confirmDialog}
+      <DashboardLayout maxWidth="5xl">
+        <ClientRecordHeader
+          client={client}
+          activeProjectCount={activeProjectCount}
+          portalToken={portalToken}
+          onCopyPortalLink={() => {
+            if (!portalToken) return
+            navigator.clipboard
+              .writeText(`${window.location.origin}/p/${portalToken}`)
+              .then(
+                () => showToast('Lien portail copié'),
+                () => showToast('Impossible de copier le lien'),
               )
-            }
-            onSaveAddress={fieldSave.saveAddressPatch}
-            onApplyCompany={applyCompany}
-            onCancelField={fieldSave.cancelPending}
-          />
-        </div>
+          }}
+          onDelete={() => {
+            void handleDelete()
+          }}
+        />
 
-        <div className="order-1 space-y-4 lg:order-2">
-          <section className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-base font-semibold text-[var(--ink)]">
-                Projets ({projects.length})
-              </h2>
-              <Link to={`/dashboard/new?clientId=${client.id}`}>
-                <Button variant="secondary">Nouveau projet</Button>
-              </Link>
-            </div>
-            {projects.length === 0 ? (
-              <div className="mt-4 rounded-[var(--radius-sm)] bg-[var(--surface)] px-4 py-8 text-center">
-                <p className="text-sm font-body font-medium text-[var(--ink)]">
-                  Aucun projet pour ce client
-                </p>
-                <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                  Créez un onboarding pour démarrer la relation.
-                </p>
-                <Link to={`/dashboard/new?clientId=${client.id}`} className="mt-4 inline-block">
-                  <Button>+ Créer un projet</Button>
+        <div className="mt-6 flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(260px,320px)_minmax(0,1fr)] lg:items-start lg:gap-6">
+          {/* Colonne gauche seule : propriétés sticky — ne pas y empiler Documents (grid auto-flow). */}
+          <div className="order-3 lg:order-1 lg:sticky lg:top-6 lg:self-start">
+            <ClientPropertyPanel
+              client={client}
+              statuses={fieldSave.statuses}
+              errors={fieldSave.errors}
+              onSaveField={(field, raw) =>
+                fieldSave.saveField(field as Parameters<typeof fieldSave.saveField>[0], raw)
+              }
+              onScheduleSaveField={(field, raw) =>
+                fieldSave.scheduleSaveField(
+                  field as Parameters<typeof fieldSave.scheduleSaveField>[0],
+                  raw,
+                )
+              }
+              onSaveAddress={fieldSave.saveAddressPatch}
+              onApplyCompany={applyCompany}
+              onCancelField={fieldSave.cancelPending}
+            />
+          </div>
+
+          <div className="order-1 space-y-4 lg:order-2">
+            <section className="min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-base font-semibold text-[var(--ink)]">
+                  Projets ({projects.length})
+                </h2>
+                <Link to={`/dashboard/new?clientId=${client.id}`}>
+                  <Button variant="secondary">Nouveau projet</Button>
                 </Link>
               </div>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {projects.map((project) => (
-                  <ClientProjectRow key={project.id} project={project} />
-                ))}
-              </ul>
-            )}
-          </section>
+              {projects.length === 0 ? (
+                <div className="mt-4 rounded-[var(--radius-sm)] bg-[var(--surface)] px-4 py-8 text-center">
+                  <p className="text-sm font-body font-medium text-[var(--ink)]">
+                    Aucun projet pour ce client
+                  </p>
+                  <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                    Créez un onboarding pour démarrer la relation.
+                  </p>
+                  <Link to={`/dashboard/new?clientId=${client.id}`} className="mt-4 inline-block">
+                    <Button>+ Créer un projet</Button>
+                  </Link>
+                </div>
+              ) : (
+                <ul className="mt-4 space-y-3">
+                  {projects.map((project) => (
+                    <ClientProjectRow key={project.id} project={project} />
+                  ))}
+                </ul>
+              )}
+            </section>
 
-          <ClientSalesDocumentsPanel agencyId={agency?.id ?? null} clientId={client.id} />
+            <ClientSalesDocumentsPanel agencyId={agency?.id ?? null} clientId={client.id} />
 
-          <ClientDocumentsPanel items={documents} loading={docsLoading} />
+            <ClientDocumentsPanel items={documents} loading={docsLoading} />
 
-          <ClientActivityTimeline
-            key={id}
-            events={activityAll}
-            loading={activityLoading}
-          />
+            <ClientActivityTimeline
+              key={id}
+              events={activityAll}
+              loading={activityLoading}
+            />
+          </div>
         </div>
-      </div>
-      {deleting ? (
-        <Card className="fixed inset-x-4 bottom-[calc(5.25rem+var(--safe-bottom))] z-40 p-4 shadow-lg md:bottom-8 md:left-1/2 md:right-auto md:w-full md:max-w-md md:-translate-x-1/2">
-          <p className="text-sm font-body text-[var(--ink)]">Suppression…</p>
-        </Card>
-      ) : null}
+        {deleting ? (
+          <Card className="fixed inset-x-4 bottom-[calc(5.25rem+var(--safe-bottom))] z-40 p-4 shadow-lg md:bottom-8 md:left-1/2 md:right-auto md:w-full md:max-w-md md:-translate-x-1/2">
+            <p className="text-sm font-body text-[var(--ink)]">Suppression…</p>
+          </Card>
+        ) : null}
 
-      {toast ? (
-        <div className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2 text-sm font-body text-[var(--white)] shadow-lg md:bottom-8">
-          {toast}
-        </div>
-      ) : null}
-    </DashboardLayout>
+        {toast ? (
+          <div className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2 text-sm font-body text-[var(--white)] shadow-lg md:bottom-8">
+            {toast}
+          </div>
+        ) : null}
+      </DashboardLayout>
+    </>
   )
 }

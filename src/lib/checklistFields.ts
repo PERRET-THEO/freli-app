@@ -85,6 +85,15 @@ export const FIELD_INPUT_MODES: Partial<Record<ChecklistItemType, 'email' | 'tel
   url: 'url',
 }
 
+/**
+ * Remplissage automatique du navigateur pour un champ du portail : utile pour un email,
+ * un téléphone ou un site ; désactivé ailleurs (iOS proposait « Préremplir le contact »
+ * dans les réponses libres).
+ */
+export function fieldAutoComplete(type: ChecklistItemType): 'email' | 'tel' | 'url' | 'off' {
+  return FIELD_INPUT_MODES[type] ?? 'off'
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i
 
 /** Numéros FR et internationaux : chiffres, espaces, points, tirets, parenthèses, +. */

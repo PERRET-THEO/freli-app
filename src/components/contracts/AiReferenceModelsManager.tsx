@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '../ui'
+import { Button, useConfirm } from '../ui'
 import {
   deleteAgencyDocumentModel,
   fetchAgencyDocumentModels,
@@ -95,8 +95,15 @@ export function AiReferenceModelsManager({ agencyId }: AiReferenceModelsManagerP
     }
   }
 
+  const { confirm, confirmDialog } = useConfirm()
   const handleDelete = async (model: AgencyDocumentModel) => {
-    if (!window.confirm(`Supprimer le modèle « ${model.name} » ?`)) return
+    const ok = await confirm({
+      title: 'Supprimer ce modèle ?',
+      message: `Le modèle « ${model.name} » ne servira plus de référence à l’IA.`,
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    })
+    if (!ok) return
     setDeletingId(model.id)
     setErrorMsg(null)
     try {
@@ -122,82 +129,85 @@ export function AiReferenceModelsManager({ agencyId }: AiReferenceModelsManagerP
   }
 
   return (
-    <div className="space-y-4">
-      <TemplateIntroCard
-        title="Modèles de référence pour l'IA"
-        description="Uploadez 1 à 3 contrats ou propositions que vous utilisez déjà : l'IA en apprend le style, la structure de clauses et le ton, puis s'en inspire pour chaque génération. Seul un résumé de structure est réutilisé — vos documents restent dans votre espace de stockage."
-        countLabel={`${models.length}/${MAX_REFERENCE_MODELS} modèles`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="application/pdf"
-          className="hidden"
-          onChange={(e) => void handleUpload(e.target.files?.[0] ?? null)}
-        />
-        <Button
-          onClick={() => fileInputRef.current?.click()}
-          disabled={uploading || !agencyId || models.length >= MAX_REFERENCE_MODELS}
+    <>
+      {confirmDialog}
+      <div className="space-y-4">
+        <TemplateIntroCard
+          title="Modèles de référence pour l'IA"
+          description="Uploadez 1 à 3 contrats ou propositions que vous utilisez déjà : l'IA en apprend le style, la structure de clauses et le ton, puis s'en inspire pour chaque génération. Seul un résumé de structure est réutilisé — vos documents restent dans votre espace de stockage."
+          countLabel={`${models.length}/${MAX_REFERENCE_MODELS} modèles`}
         >
-          {uploading ? "Analyse en cours… (jusqu'à 1 min)" : 'Ajouter un modèle PDF'}
-        </Button>
-      </TemplateIntroCard>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf"
+            className="hidden"
+            onChange={(e) => void handleUpload(e.target.files?.[0] ?? null)}
+          />
+          <Button
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading || !agencyId || models.length >= MAX_REFERENCE_MODELS}
+          >
+            {uploading ? "Analyse en cours… (jusqu'à 1 min)" : 'Ajouter un modèle PDF'}
+          </Button>
+        </TemplateIntroCard>
 
-      {errorMsg ? <p className="text-sm font-body text-[var(--danger)]">{errorMsg}</p> : null}
+        {errorMsg ? <p className="text-sm font-body text-[var(--danger)]">{errorMsg}</p> : null}
 
-      {models.length === 0 ? (
-        <TemplateEmptyState
-          icon="✨"
-          title="Aucun modèle de référence"
-          description="Ajoutez un PDF existant pour que l'IA s'inspire de votre ton et de votre structure de clauses."
-          action={
-            <Button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading || !agencyId}
-            >
-              Ajouter un modèle PDF
-            </Button>
-          }
-        />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {models.map((model) => (
-            <TemplateItemCard
-              key={model.id}
-              icon={
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] font-display text-sm font-extrabold text-[var(--accent)]">
-                  IA
-                </div>
-              }
-              title={model.name}
-              meta={`Ajouté le ${new Date(model.created_at).toLocaleDateString('fr-FR')}`}
-              badges={
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-body font-medium ${
-                    model.structure_summary
-                      ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
-                      : 'bg-[var(--surface-warm)] text-[var(--ink-muted)]'
-                  }`}
-                >
-                  {model.structure_summary ? 'Structure analysée' : 'Analyse en attente'}
-                </span>
-              }
-              menuItems={[
-                {
-                  label: deletingId === model.id ? 'Suppression…' : 'Supprimer',
-                  onClick: () => void handleDelete(model),
-                  destructive: true,
-                  disabled: deletingId === model.id,
-                },
-              ]}
-            >
-              {model.structure_summary ? (
-                <SummaryPreview summary={model.structure_summary as StructureSummary} />
-              ) : null}
-            </TemplateItemCard>
-          ))}
-        </div>
-      )}
-    </div>
+        {models.length === 0 ? (
+          <TemplateEmptyState
+            icon="✨"
+            title="Aucun modèle de référence"
+            description="Ajoutez un PDF existant pour que l'IA s'inspire de votre ton et de votre structure de clauses."
+            action={
+              <Button
+                onClick={() => fileInputRef.current?.click()}
+                disabled={uploading || !agencyId}
+              >
+                Ajouter un modèle PDF
+              </Button>
+            }
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {models.map((model) => (
+              <TemplateItemCard
+                key={model.id}
+                icon={
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--accent-soft)] font-display text-sm font-extrabold text-[var(--accent)]">
+                    IA
+                  </div>
+                }
+                title={model.name}
+                meta={`Ajouté le ${new Date(model.created_at).toLocaleDateString('fr-FR')}`}
+                badges={
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-body font-medium ${
+                      model.structure_summary
+                        ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
+                        : 'bg-[var(--surface-warm)] text-[var(--ink-muted)]'
+                    }`}
+                  >
+                    {model.structure_summary ? 'Structure analysée' : 'Analyse en attente'}
+                  </span>
+                }
+                menuItems={[
+                  {
+                    label: deletingId === model.id ? 'Suppression…' : 'Supprimer',
+                    onClick: () => void handleDelete(model),
+                    destructive: true,
+                    disabled: deletingId === model.id,
+                  },
+                ]}
+              >
+                {model.structure_summary ? (
+                  <SummaryPreview summary={model.structure_summary as StructureSummary} />
+                ) : null}
+              </TemplateItemCard>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   )
 }

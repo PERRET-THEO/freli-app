@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { AppChromeContext, type AppChromeContextValue } from './appChromeContext'
 import { MobileBottomNav } from './MobileBottomNav'
 
 beforeAll(() => {
@@ -20,11 +21,16 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+const setCommandOpen = vi.fn()
+
 function renderNav() {
+  const chrome = { setCommandOpen } as unknown as AppChromeContextValue
   return render(
-    <MemoryRouter>
-      <MobileBottomNav />
-    </MemoryRouter>,
+    <AppChromeContext.Provider value={chrome}>
+      <MemoryRouter>
+        <MobileBottomNav />
+      </MemoryRouter>
+    </AppChromeContext.Provider>,
   )
 }
 
@@ -82,5 +88,14 @@ describe('MobileBottomNav', () => {
     expect(css).toMatch(/html\[data-mobile-more-open\][^{]*#crisp-chatbox/)
     expect(css).toMatch(/\[aria-modal='true'\][^{]*#crisp-chatbox/)
     expect(css).toMatch(/\[data-mobile-dock\][^{]*#crisp-chatbox/)
+  })
+
+  it('ouvre la recherche depuis le menu « Plus », faute de raccourci clavier sur mobile', () => {
+    setCommandOpen.mockClear()
+    renderNav()
+    fireEvent.click(screen.getByRole('button', { name: "Plus d'options" }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rechercher' }))
+    expect(setCommandOpen).toHaveBeenCalledWith(true)
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 })

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Button, Input } from '../ui'
 import { ChecklistBuilder } from '../checklist/ChecklistBuilder'
 import type { DraftChecklistItem } from '../../lib/checklist'
@@ -62,6 +63,7 @@ export function ChecklistStep({
   onBack,
   onSubmit,
 }: ChecklistStepProps) {
+  const priceId = useId()
   const hasPaymentStep = items.some((item) => item.type === 'payment')
   const emptyChecklist = items.length === 0
 
@@ -76,10 +78,10 @@ export function ChecklistStep({
       ) : null}
 
       <div className="mt-4 min-w-0 rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--white)] p-4 sm:p-5">
-        <label className="mb-1 block font-display text-base font-semibold text-[var(--ink)]">
+        <label htmlFor={priceId} className="mb-1 block font-display text-base font-semibold text-[var(--ink)]">
           Prix (€)
         </label>
-        <p className="mb-2 text-xs font-body text-[var(--ink-muted)]">
+        <p id={`${priceId}-hint`} className="mb-2 text-xs font-body text-[var(--ink-muted)]">
           Montant réglé par le client via Stripe (étape Paiement ou en fin de parcours). Laisser
           vide pour ne pas proposer de paiement.
         </p>
@@ -87,7 +89,10 @@ export function ChecklistStep({
           type="number"
           min={0}
           step={0.01}
-          placeholder="ex: 650"
+          id={priceId}
+          aria-describedby={`${priceId}-hint`}
+          inputMode="decimal"
+          placeholder="Ex. 650"
           value={projectPrice}
           onChange={(e) => onProjectPriceChange(e.target.value)}
         />

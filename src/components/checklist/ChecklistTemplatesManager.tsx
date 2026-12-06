@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button } from '../ui'
+import { Button, useConfirm } from '../ui'
 import { getOrCreateAgency } from '../../lib/agency'
 import { supabase } from '../../lib/supabase'
 import { CHECKLIST_TYPE_LABELS, type DraftChecklistItem } from '../../lib/checklist'
@@ -134,8 +134,15 @@ export function ChecklistTemplatesManager({
     if (resolvedAgencyId) await refreshTemplates(resolvedAgencyId)
   }
 
+  const { confirm, confirmDialog } = useConfirm()
   const handleDelete = async (template: AgencyChecklistTemplate) => {
-    if (!window.confirm(`Supprimer le modèle "${template.name}" ?`)) return
+    const ok = await confirm({
+      title: 'Supprimer ce modèle ?',
+      message: `Le modèle « ${template.name} » sera supprimé. Les projets déjà créés avec lui ne changent pas.`,
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    })
+    if (!ok) return
     setError(null)
     try {
       await deleteChecklistTemplate(template.id)
@@ -169,103 +176,106 @@ export function ChecklistTemplatesManager({
   }
 
   return (
-    <div className="space-y-4">
-      {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
+    <>
+      {confirmDialog}
+      <div className="space-y-4">
+        {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
 
-      <TemplateIntroCard
-        title="Modèles de checklist"
-        description="Créez des checklists réutilisables pour accélérer la création de vos projets d'onboarding."
-        countLabel={`${templates.length} modèle${templates.length !== 1 ? 's' : ''}`}
-      />
-
-      {templates.length === 0 ? (
-        <TemplateEmptyState
-          icon="✓"
-          title="Aucun modèle de checklist"
-          description="Créez votre premier modèle pour le réutiliser lors de la création de projets."
-          action={<Button onClick={openCreate}>Nouveau modèle</Button>}
+        <TemplateIntroCard
+          title="Modèles de checklist"
+          description="Créez des checklists réutilisables pour accélérer la création de vos projets d'onboarding."
+          countLabel={`${templates.length} modèle${templates.length !== 1 ? 's' : ''}`}
         />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {templates.map((template) => {
-            const isExpanded = expandedId === template.id
-            return (
-              <TemplateItemCard
-                key={template.id}
-                icon={
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--mint-soft)] font-display text-sm font-extrabold text-[var(--mint-ink)]">
-                    ✓
-                  </div>
-                }
-                title={template.name}
-                meta={`${template.itemCount} item${template.itemCount > 1 ? 's' : ''} · Créé le ${new Date(template.created_at).toLocaleDateString('fr-FR')}`}
-                badges={
-                  template.description ? (
-                    <span className="text-sm font-body text-[var(--ink-soft)]">{template.description}</span>
-                  ) : undefined
-                }
-                menuItems={[
-                  {
-                    label: 'Supprimer',
-                    onClick: () => void handleDelete(template),
-                    destructive: true,
-                  },
-                ]}
-                footer={
-                  <>
-                    <TemplateCardFooterButton
-                      onClick={() => void togglePreview(template.id)}
-                      aria-expanded={isExpanded}
-                    >
-                      {isExpanded ? 'Masquer' : 'Aperçu'}
-                    </TemplateCardFooterButton>
-                    <TemplateCardFooterButton onClick={() => openEdit(template)}>
-                      Modifier
-                    </TemplateCardFooterButton>
-                  </>
-                }
-              >
-                {isExpanded ? (
-                  <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-warm)] p-3">
-                    {previewLoading ? (
-                      <p className="text-xs font-body text-[var(--ink-muted)]">Chargement…</p>
-                    ) : (
-                      <ul className="space-y-1.5">
-                        {previewItems.map((item) => (
-                          <li
-                            key={item.id}
-                            className="flex items-center justify-between gap-2 text-sm font-body text-[var(--ink)]"
-                          >
-                            <span>{item.label}</span>
-                            <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent)]">
-                              {CHECKLIST_TYPE_LABELS[item.type]}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                ) : null}
-              </TemplateItemCard>
-            )
-          })}
-        </div>
-      )}
 
-      {formMode ? (
-        <ChecklistTemplateForm
-          mode={formMode}
-          agencyId={resolvedAgencyId}
-          contractTemplates={contractTemplates}
-          agencyTemplates={templates}
-          initialTemplate={editingTemplate ?? undefined}
-          onClose={closeForm}
-          onSaved={handleSaved}
-          defaultScheduleUrl={defaultScheduleUrl}
-          defaultScheduleUrlSupported={defaultScheduleUrlSupported}
-          onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
-        />
-      ) : null}
-    </div>
+        {templates.length === 0 ? (
+          <TemplateEmptyState
+            icon="✓"
+            title="Aucun modèle de checklist"
+            description="Créez votre premier modèle pour le réutiliser lors de la création de projets."
+            action={<Button onClick={openCreate}>Nouveau modèle</Button>}
+          />
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            {templates.map((template) => {
+              const isExpanded = expandedId === template.id
+              return (
+                <TemplateItemCard
+                  key={template.id}
+                  icon={
+                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--mint-soft)] font-display text-sm font-extrabold text-[var(--mint-ink)]">
+                      ✓
+                    </div>
+                  }
+                  title={template.name}
+                  meta={`${template.itemCount} item${template.itemCount > 1 ? 's' : ''} · Créé le ${new Date(template.created_at).toLocaleDateString('fr-FR')}`}
+                  badges={
+                    template.description ? (
+                      <span className="text-sm font-body text-[var(--ink-soft)]">{template.description}</span>
+                    ) : undefined
+                  }
+                  menuItems={[
+                    {
+                      label: 'Supprimer',
+                      onClick: () => void handleDelete(template),
+                      destructive: true,
+                    },
+                  ]}
+                  footer={
+                    <>
+                      <TemplateCardFooterButton
+                        onClick={() => void togglePreview(template.id)}
+                        aria-expanded={isExpanded}
+                      >
+                        {isExpanded ? 'Masquer' : 'Aperçu'}
+                      </TemplateCardFooterButton>
+                      <TemplateCardFooterButton onClick={() => openEdit(template)}>
+                        Modifier
+                      </TemplateCardFooterButton>
+                    </>
+                  }
+                >
+                  {isExpanded ? (
+                    <div className="rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface-warm)] p-3">
+                      {previewLoading ? (
+                        <p className="text-xs font-body text-[var(--ink-muted)]">Chargement…</p>
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {previewItems.map((item) => (
+                            <li
+                              key={item.id}
+                              className="flex items-center justify-between gap-2 text-sm font-body text-[var(--ink)]"
+                            >
+                              <span>{item.label}</span>
+                              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs text-[var(--accent)]">
+                                {CHECKLIST_TYPE_LABELS[item.type]}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  ) : null}
+                </TemplateItemCard>
+              )
+            })}
+          </div>
+        )}
+
+        {formMode ? (
+          <ChecklistTemplateForm
+            mode={formMode}
+            agencyId={resolvedAgencyId}
+            contractTemplates={contractTemplates}
+            agencyTemplates={templates}
+            initialTemplate={editingTemplate ?? undefined}
+            onClose={closeForm}
+            onSaved={handleSaved}
+            defaultScheduleUrl={defaultScheduleUrl}
+            defaultScheduleUrlSupported={defaultScheduleUrlSupported}
+            onDefaultScheduleUrlSaved={onDefaultScheduleUrlSaved}
+          />
+        ) : null}
+      </div>
+    </>
   )
 }

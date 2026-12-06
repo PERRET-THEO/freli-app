@@ -17,7 +17,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { DashboardLayout } from '../components/DashboardLayout'
-import { ConfirmDialog } from '../components/sales/ConfirmDialog'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { LineItemsEditor } from '../components/sales/LineItemsEditor'
 import { newEditorLine, toDraftLine, toEditorLine, type EditorLine } from '../lib/salesEditorLines'
 import { SalesDocumentReadOnly } from '../components/sales/SalesDocumentReadOnly'

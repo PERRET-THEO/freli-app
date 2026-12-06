@@ -3,10 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { Command } from 'cmdk'
 import { useAgencySession } from '../../contexts/AgencyContext'
 import { commandItemValue } from '../../lib/commandPaletteValues'
+import { documentNumberPattern, matchesQuery, paletteActionsMatching } from '../../lib/commandPaletteSearch'
 import { getRecentProjects, type RecentProject } from '../../lib/recentProjects'
 import { supabase } from '../../lib/supabase'
 import { useAppChrome } from './appChromeContext'
-import { allNavigableDestinations, NAV_ICONS, NEW_PROJECT_NAV } from './navConfig'
+import { allNavigableDestinations, NAV_ICONS, PALETTE_ACTIONS } from './navConfig'
 import { NavIcon } from './NavIcon'
 
 type ClientHit = {
@@ -29,16 +30,17 @@ type SearchAgencyResult = {
   projects?: ProjectHit[] | null
 }
 
-function normalizeMatch(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
+type DocumentHit = {
+  id: string
+  kind: 'quote' | 'invoice' | 'credit_note'
+  number: string
+  client: { first_name: string | null; last_name: string | null; company_name: string | null } | null
 }
 
-function matchesQuery(haystack: string, query: string): boolean {
-  if (!query) return true
-  return normalizeMatch(haystack).includes(normalizeMatch(query))
+const DOCUMENT_KIND_LABEL: Record<DocumentHit['kind'], string> = {
+  quote: 'Devis',
+  invoice: 'Facture',
+  credit_note: 'Avoir',
 }
 
 function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
@@ -48,6 +50,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [clients, setClients] = useState<ClientHit[]>([])
   const [projects, setProjects] = useState<ProjectHit[]>([])
+  const [documents, setDocuments] = useState<DocumentHit[]>([])
   const [searchLoading, setSearchLoading] = useState(false)
   const [searchSettled, setSearchSettled] = useState(false)
   const [selected, setSelected] = useState('')
@@ -77,6 +80,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       requestIdRef.current += 1
       setClients([])
       setProjects([])
+      setDocuments([])
       setSearchLoading(false)
       setSearchSettled(false)
       return
@@ -89,9 +93,26 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     const timer = window.setTimeout(() => {
       void (async () => {
         // RPC: unaccent + SIRET sans espaces (SECURITY INVOKER / RLS).
-        const { data, error } = await supabase.rpc('search_agency', { p_query: q })
+        // Un numéro (DEV-2026-0001…) cherche aussi les devis, factures et avoirs.
+        const numberPattern = documentNumberPattern(q)
+        const [{ data, error }, documentResult] = await Promise.all([
+          supabase.rpc('search_agency', { p_query: q }),
+          numberPattern
+            ? supabase
+                .from('sales_documents')
+                .select('id, kind, number, client:clients(first_name, last_name, company_name)')
+                .eq('agency_id', agency.id)
+                .not('number', 'is', null)
+                .ilike('number', numberPattern)
+                .order('number', { ascending: false })
+                .limit(5)
+            : Promise.resolve({ data: [], error: null }),
+        ])
 
         if (requestId !== requestIdRef.current) return
+        setDocuments(
+          documentResult.error ? [] : ((documentResult.data ?? []) as unknown as DocumentHit[]),
+        )
 
         if (error) {
           setClients([])
@@ -125,22 +146,26 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       .filter((item) => matchesQuery(item.label, qTrim))
   }, [qTrim])
 
-  const actionVisible = matchesQuery(`créer ${NEW_PROJECT_NAV.label}`, qTrim)
+  const actions = useMemo(() => paletteActionsMatching(PALETTE_ACTIONS, qTrim), [qTrim])
   const visibleRecents = useMemo(() => {
     return recents.filter((project) => matchesQuery(project.name, qTrim))
   }, [recents, qTrim])
 
-  const visibleClients = searching && searchSettled ? clients : []
-  const visibleProjects = searching && searchSettled ? projects : []
+  // Résultats affichés seulement une fois la recherche terminée (tableaux stables entre les rendus).
+  const showResults = searching && searchSettled
+  const visibleClients = useMemo(() => (showResults ? clients : []), [showResults, clients])
+  const visibleProjects = useMemo(() => (showResults ? projects : []), [showResults, projects])
+  const visibleDocuments = useMemo(() => (showResults ? documents : []), [showResults, documents])
 
   const firstSelectableValue = useMemo(() => {
-    if (actionVisible) return commandItemValue('action', NEW_PROJECT_NAV.id)
+    if (visibleDocuments[0]) return commandItemValue('document', visibleDocuments[0].id)
+    if (actions[0]) return commandItemValue('action', actions[0].id)
     if (navItems[0]) return commandItemValue('nav', navItems[0].id)
     if (visibleProjects[0]) return commandItemValue('project', visibleProjects[0].id)
     if (visibleRecents[0]) return commandItemValue('recent', visibleRecents[0].id)
     if (visibleClients[0]) return commandItemValue('client', visibleClients[0].id)
     return ''
-  }, [actionVisible, navItems, visibleProjects, visibleRecents, visibleClients])
+  }, [visibleDocuments, actions, navItems, visibleProjects, visibleRecents, visibleClients])
 
   useEffect(() => {
     setSelected(firstSelectableValue)
@@ -150,7 +175,8 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     searching &&
     searchSettled &&
     !searchLoading &&
-    !actionVisible &&
+    actions.length === 0 &&
+    visibleDocuments.length === 0 &&
     navItems.length === 0 &&
     visibleProjects.length === 0 &&
     visibleRecents.length === 0 &&
@@ -164,7 +190,11 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         aria-label="Fermer la palette"
         onClick={onClose}
       />
-      <div className="modal-panel relative mx-auto mt-0 flex h-dvh w-full max-w-none flex-col overflow-hidden bg-[var(--white)] sm:mt-[12vh] sm:h-auto sm:max-h-[min(80dvh,40rem)] sm:w-[min(100%-1.5rem,32rem)] sm:rounded-[var(--radius-md)] sm:border sm:border-[var(--border)]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Rechercher ou créer"
+        className="modal-panel relative mx-auto mt-0 flex h-dvh w-full max-w-none flex-col overflow-hidden bg-[var(--white)] sm:mt-[12vh] sm:h-auto sm:max-h-[min(80dvh,40rem)] sm:w-[min(100%-1.5rem,32rem)] sm:rounded-[var(--radius-md)] sm:border sm:border-[var(--border)]">
         <Command
           label="Palette de commandes"
           shouldFilter={false}
@@ -178,7 +208,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               ref={inputRef}
               value={query}
               onValueChange={setQuery}
-              placeholder="Aller à… créer… client, entreprise ou projet"
+              placeholder="Client, projet, n° de devis ou de facture…"
               className="h-12 w-full border-0 bg-transparent font-body text-base text-[var(--ink)] outline-none placeholder:text-[var(--ink-muted)]"
             />
             <button
@@ -206,19 +236,52 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               </p>
             ) : null}
 
-            {actionVisible ? (
+            {visibleDocuments.length > 0 ? (
               <Command.Group
-                heading="Actions"
+                heading="Devis et factures"
                 className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
               >
-                <Command.Item
-                  value={commandItemValue('action', NEW_PROJECT_NAV.id)}
-                  onSelect={() => go(NEW_PROJECT_NAV.to)}
-                  className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2.5 font-body text-sm text-[var(--ink)] aria-selected:bg-[var(--accent-soft)]"
-                >
-                  <NavIcon icon={NEW_PROJECT_NAV.icon} className="text-[var(--accent)]" />
-                  {NEW_PROJECT_NAV.label}
-                </Command.Item>
+                {visibleDocuments.map((doc) => {
+                  const clientName =
+                    [doc.client?.first_name, doc.client?.last_name].filter(Boolean).join(' ') ||
+                    doc.client?.company_name ||
+                    ''
+                  return (
+                    <Command.Item
+                      key={doc.id}
+                      value={commandItemValue('document', doc.id)}
+                      onSelect={() => go(`/dashboard/documents/${doc.id}`)}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2.5 font-body text-sm text-[var(--ink)] aria-selected:bg-[var(--accent-soft)]"
+                    >
+                      <NavIcon icon={NAV_ICONS.document} className="shrink-0 text-[var(--ink-muted)]" />
+                      <span className="truncate">
+                        {DOCUMENT_KIND_LABEL[doc.kind]} {doc.number}
+                      </span>
+                      {clientName ? (
+                        <span className="ml-auto truncate text-xs text-[var(--ink-muted)]">{clientName}</span>
+                      ) : null}
+                    </Command.Item>
+                  )
+                })}
+              </Command.Group>
+            ) : null}
+
+            {actions.length > 0 ? (
+              <Command.Group
+                heading="Créer"
+                className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-display [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-bold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-[var(--ink-muted)]"
+              >
+                {actions.map((action) => (
+                  <Command.Item
+                    key={action.id}
+                    value={commandItemValue('action', action.id)}
+                    onSelect={() => go(action.to)}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-sm)] px-2 py-2.5 font-body text-sm text-[var(--ink)] aria-selected:bg-[var(--accent-soft)]"
+                  >
+                    <NavIcon icon={action.icon} className="text-[var(--accent)]" />
+                    {action.label}
+                  </Command.Item>
+                ))}
               </Command.Group>
             ) : null}
 

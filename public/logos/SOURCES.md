@@ -5,6 +5,7 @@ Downloaded from each vendor's official brand kit or CDN. Not from third-party lo
 | File | Source |
 |------|--------|
 | `stripe.svg` | [Stripe Logo Kit](https://stripe.com/newsroom/brand-assets) — wordmark White |
+| `stripe-blurple.svg` | [Stripe Logo Kit](https://stripe.com/newsroom/brand-assets) — wordmark Blurple (fonds clairs, page Intégrations) |
 | `google-drive.svg` / `.png` | Google product logos (`fonts.gstatic.com` / `gstatic.com`) |
 | `zapier.svg` | [Zapier Brand Guidelines](https://brand.zapier.com/) — logo all frost (dark backgrounds) |
 | `n8n.svg` | [n8n brand guidelines](https://n8n.io/brandguidelines) — `n8n_logos.zip` pink+white |

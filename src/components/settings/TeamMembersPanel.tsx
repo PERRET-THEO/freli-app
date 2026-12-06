@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button, Field, Input } from '../ui'
-import { ConfirmDialog } from '../sales/ConfirmDialog'
+import { ConfirmDialog } from '../ui/ConfirmDialog'
 import {
   inviteAgencyMember,
   listAgencyMembers,

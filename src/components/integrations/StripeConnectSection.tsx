@@ -1,4 +1,5 @@
 import { Card } from '../ui'
+import { IntegrationMark } from './IntegrationMark'
 
 type Props = {
   connected: boolean
@@ -25,7 +26,7 @@ export function StripeConnectSection({
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <span className="text-2xl">💳</span>
+          <IntegrationMark kind="stripe" />
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Stripe</h2>
@@ -42,7 +43,7 @@ export function StripeConnectSection({
               )}
             </div>
             <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">
-              Encaissez vos clients via Stripe Connect (étape Paiement ou fin de parcours).
+              Vos clients paient par carte depuis leur espace, à l&apos;étape Paiement ou en fin de parcours.
             </p>
           </div>
         </div>
@@ -50,24 +51,19 @@ export function StripeConnectSection({
 
       <div className="mt-4 space-y-3">
         <p className="text-xs font-body text-[var(--ink-muted)]">
-          Les paiements vont sur <strong>votre</strong> compte Stripe (Connect Express). Le montant
-          par projet est défini à la création (« Prix (€) »).
+          L&apos;argent arrive directement sur <strong>votre</strong> compte Stripe. Le montant de
+          chaque projet se règle à sa création (champ « Prix (€) »).
         </p>
         <div className="rounded-[var(--radius-sm)] bg-[var(--surface-warm)] p-3">
           <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Comment ça marche</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs font-body text-[var(--ink-muted)]">
-            <li>Connectez votre compte Stripe (Connect Express).</li>
+            <li>Connectez votre compte Stripe, ou créez-en un depuis le bouton ci-dessous.</li>
             <li>Définissez un prix (et éventuellement une étape Paiement) à la création du projet.</li>
             <li>
               Le client paie quand le paiement est débloqué (étapes précédentes soumises, ou option
               « Paiement dès le début »). Vous pouvez aussi envoyer le lien depuis la fiche projet.
             </li>
           </ol>
-          <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
-            Webhook : l&apos;endpoint Freli doit écouter les événements des{' '}
-            <strong>comptes Connect</strong> (checkout.session.completed, expired,
-            async_payment_failed, payment_intent.payment_failed, charge.refunded, account.updated).
-          </p>
         </div>
         {stripeAccountId && (
           <p className="text-xs font-body text-[var(--ink-muted)]">

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useEscapeKey } from '../ui'
 
 type SignatureFocusOverlayProps = {
   title?: string
@@ -11,6 +12,7 @@ export function SignatureFocusOverlay({
   onClose,
   children,
 }: SignatureFocusOverlayProps) {
+  useEscapeKey(onClose, Boolean(onClose))
   return (
     <div
       className="modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"

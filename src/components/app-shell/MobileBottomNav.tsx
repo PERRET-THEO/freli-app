@@ -8,9 +8,11 @@ import {
   type NavDestination,
 } from './navConfig'
 import { NavIcon } from './NavIcon'
+import { useAppChrome } from './appChromeContext'
 
 function MobileMoreMenu() {
   const [open, setOpen] = useState(false)
+  const { setCommandOpen } = useAppChrome()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -59,6 +61,18 @@ function MobileMoreMenu() {
           role="menu"
           className="absolute bottom-full right-3 z-50 mb-2 w-44 rounded-[var(--radius-md)] border border-[var(--nav-border)] bg-[var(--nav-menu-bg)] py-1 shadow-lg"
         >
+          {/* Sur mobile, pas de ⌘K : la recherche s'ouvre d'ici. */}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              setCommandOpen(true)
+            }}
+            className="block min-h-11 w-full px-4 py-3 text-left text-sm font-body text-[var(--nav-fg-strong)] hover:bg-[var(--nav-hover)]"
+          >
+            Rechercher
+          </button>
           {MOBILE_MORE_NAV.map((item) => (
             <NavLink
               key={item.id}

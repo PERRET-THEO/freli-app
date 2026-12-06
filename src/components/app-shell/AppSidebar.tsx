@@ -9,6 +9,8 @@ import { NavIcon } from './NavIcon'
 import { NavItem } from './NavItem'
 import { createSidebarPeek, type SidebarPeek } from './sidebarPeek'
 
+const SIDEBAR_RECENTS = 4
+
 /** Le survol ne concerne que la souris / le stylet : rien au toucher. */
 function isHoverPointer(event: PointerEvent) {
   return event.pointerType === 'mouse' || event.pointerType === 'pen'
@@ -62,6 +64,8 @@ export function AppSidebar() {
       }
     : {}
   const [recents, setRecents] = useState<RecentProject[]>(() => getRecentProjects())
+  /** La palette ⌘K garde ses 5 récents ; la barre n'en montre que 4 pour laisser la place au bas fixe. */
+  const sidebarRecents = recents.slice(0, SIDEBAR_RECENTS)
 
   useEffect(() => {
     const refresh = () => setRecents(getRecentProjects())
@@ -144,13 +148,13 @@ export function AppSidebar() {
           ))}
         </nav>
 
-        {recents.length > 0 ? (
+        {sidebarRecents.length > 0 ? (
           <div className={`mt-6 ${collapsed ? 'invisible' : ''} ${fade}`}>
             <p className="pl-2 text-xs font-display font-bold uppercase tracking-[0.16em] text-[var(--nav-fg-muted)]">
               Récents
             </p>
             <ul className="mt-1.5 flex flex-col gap-0.5">
-              {recents.map((project) => (
+              {sidebarRecents.map((project) => (
                 <li key={project.id}>
                   <Link
                     to={`/dashboard/project/${project.id}`}
@@ -164,8 +168,11 @@ export function AppSidebar() {
             </ul>
           </div>
         ) : null}
+      </div>
 
-        <div className="mt-auto pt-4">
+      {/* Bas fixe : reste visible même quand la zone du dessus défile. */}
+      <div data-sidebar-footer className="shrink-0 space-y-2 border-t border-[var(--nav-border)] px-2 py-3">
+        <div className="flex flex-col gap-0.5">
           <button
             type="button"
             onClick={toggleSidebarMode}
@@ -184,13 +191,10 @@ export function AppSidebar() {
               [
             </kbd>
           </button>
+          {FOOTER_NAV.map((item) => (
+            <NavItem key={item.id} item={item} variant="footer" />
+          ))}
         </div>
-      </div>
-
-      <div className="shrink-0 space-y-2 border-t border-[var(--nav-border)] px-2 py-3">
-        {FOOTER_NAV.map((item) => (
-          <NavItem key={item.id} item={item} variant="footer" />
-        ))}
         <AccountMenu />
       </div>
     </aside>

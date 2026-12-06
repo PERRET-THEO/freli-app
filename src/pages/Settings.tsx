@@ -22,7 +22,7 @@ import {
   SettingsSection,
 } from '../components/settings/SettingsSection'
 import { SettingsSkeleton } from '../components/settings/SettingsSkeleton'
-import { ConfirmDialog } from '../components/sales/ConfirmDialog'
+import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { AI_CREDITS_EXHAUSTED_MESSAGE, FRELI_AI_ADDON } from '../lib/billing/entitlements'
 import { fetchBillingAccount } from '../lib/billing/saasCheckout'
 import { useAgencySession } from '../contexts/AgencyContext'

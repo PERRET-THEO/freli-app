@@ -82,7 +82,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             className={`inline-flex w-full items-center justify-center rounded-[var(--radius-sm)] min-h-11 px-4 text-sm sm:w-auto font-body font-medium text-[var(--white)] transition hover:brightness-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
               tone === 'danger'
-                ? 'bg-[#c2410c] focus-visible:outline-[#c2410c]'
+                ? 'bg-[var(--danger)] hover:bg-[var(--danger-hover)] focus-visible:outline-[var(--danger)]'
                 : 'bg-[var(--accent)] focus-visible:outline-[var(--accent)]'
             }`}
           >

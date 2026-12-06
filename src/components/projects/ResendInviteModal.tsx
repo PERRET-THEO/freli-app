@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Input } from '../ui'
+import { Button, Input, useEscapeKey } from '../ui'
 
 type ResendInviteModalProps = {
   email: string
@@ -29,6 +29,7 @@ export function ResendInviteModal({
 }: ResendInviteModalProps) {
   const [value, setValue] = useState(email)
   const [editing, setEditing] = useState(Boolean(error))
+  useEscapeKey(onClose, !submitting)
 
   useEffect(() => {
     if (error) setEditing(true)

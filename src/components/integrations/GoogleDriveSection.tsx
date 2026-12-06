@@ -1,4 +1,5 @@
 import { Card } from '../ui'
+import { IntegrationMark } from './IntegrationMark'
 
 type Props = {
   connected: boolean
@@ -21,7 +22,7 @@ export function GoogleDriveSection({
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex items-start gap-3">
-          <span className="text-2xl">📁</span>
+          <IntegrationMark kind="google-drive" />
           <div>
             <div className="flex items-center gap-2">
               <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Google Drive</h2>
@@ -42,7 +43,7 @@ export function GoogleDriveSection({
         <div className="rounded-[var(--radius-sm)] bg-[var(--surface-warm)] p-3">
           <p className="text-xs font-body font-medium text-[var(--ink-soft)]">Comment ça marche</p>
           <ol className="mt-1.5 list-decimal space-y-1 pl-4 text-xs font-body text-[var(--ink-muted)]">
-            <li>Connectez votre compte Google (OAuth).</li>
+            <li>Connectez votre compte Google.</li>
             <li>
               À la fin de l&apos;onboarding client, Freli crée un dossier{' '}
               <strong>Clients / Nom du client</strong> et y dépose{' '}

@@ -5,7 +5,7 @@ import { DashboardLayout } from '../components/DashboardLayout'
 import { ClauseLibraryPanel } from '../components/settings/ClauseLibraryPanel'
 import { fetchAgencyAiFlags } from '../lib/agencyQueries'
 import { fetchBillingAccount } from '../lib/billing/saasCheckout'
-import { Button, Card, Input } from '../components/ui'
+import { Button, Card, Input, useConfirm } from '../components/ui'
 import { getOrCreateAgency } from '../lib/agency'
 import { fetchAgencyBookingUrl, type AgencyBookingUrlState } from '../lib/agencyBookingUrl'
 import { resolveAgencyContractPdfUrl } from '../lib/contractStorage'
@@ -420,12 +420,18 @@ export function Templates() {
     await loadData()
   }
 
+  const { confirm, confirmDialog } = useConfirm()
   const removeTemplate = async (template: ContractTemplate) => {
     if (template.is_default) {
       setError('Ce template est défini par défaut. Choisissez un autre template par défaut avant suppression.')
       return
     }
-    const confirmed = window.confirm(`Supprimer le contrat "${template.name}" ?`)
+    const confirmed = await confirm({
+      title: 'Supprimer ce contrat ?',
+      message: `Le modèle de contrat « ${template.name} » sera supprimé.`,
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    })
     if (!confirmed) return
     setError(null)
     setDeletingTemplateId(template.id)
@@ -452,125 +458,128 @@ export function Templates() {
   }, [])
 
   return (
-    <DashboardLayout
-      title="Modèles & signature"
-      subtitle="Gérez vos contrats à signer et vos modèles de checklist réutilisables"
-      maxWidth="5xl"
-    >
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <TemplatesTabNav activeTab={tab} onTabChange={setTab} />
-          {tab === 'contracts' ? (
-            <Button className="shrink-0" onClick={() => setShowModal(true)}>
-              Ajouter un contrat
-            </Button>
-          ) : null}
-          {tab === 'checklists' ? (
-            <Button className="shrink-0" onClick={() => checklistActionsRef.current?.openCreate()}>
-              Nouveau modèle
-            </Button>
-          ) : null}
-        </div>
-
-        {tab === 'checklists' ? (
-          <ChecklistTemplatesManager
-            agencyId={agencyId}
-            agencyLoading={dataLoading}
-            contractTemplates={templates.map((t) => ({ id: t.id, name: t.name }))}
-            onActionsReady={handleChecklistActionsReady}
-            defaultScheduleUrl={bookingUrl.url}
-            defaultScheduleUrlSupported={bookingUrl.supported}
-            onDefaultScheduleUrlSaved={(url) => setBookingUrl({ supported: true, url })}
-          />
-        ) : null}
-
-        {tab === 'ai-models' ? <AiReferenceModelsManager agencyId={agencyId} /> : null}
-
-        {tab === 'clauses' ? <ClauseLibraryPanel agencyId={agencyId} enabled={clausesEnabled} /> : null}
-
-        {tab === 'contracts' ? (
-        <div className="space-y-4">
-        {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
-
-        <TemplateIntroCard
-          title="Contrats à faire signer"
-          description="Uploadez vos PDF, positionnez la zone de signature et définissez le contrat utilisé par défaut lors de la création de projets."
-          countLabel={`${templates.length} contrat${templates.length !== 1 ? 's' : ''}`}
-        />
-
-        {dataLoading ? (
-          <TemplatesGridSkeleton />
-        ) : templates.length === 0 ? (
-          <TemplateEmptyState
-            icon="📄"
-            title="Aucun contrat"
-            description="Ajoutez votre premier PDF pour le faire signer par vos clients lors de l'onboarding."
-            action={<Button onClick={() => setShowModal(true)}>Ajouter un contrat</Button>}
-          />
-        ) : (
-          <div className="grid min-w-0 gap-4 [&>*]:min-w-0 md:grid-cols-2">
-            {templates.map((template) => (
-              <ContractTemplateCard
-                key={template.id}
-                template={template}
-                isPositioned={isPositioned(template)}
-                deleting={deletingTemplateId === template.id}
-                onOpenPdf={(pdfUrl) => void openContractPdf(pdfUrl)}
-                onEditPosition={setEditingTemplate}
-                onSetDefault={setDefault}
-                onRemove={removeTemplate}
-              />
-            ))}
+    <>
+      {confirmDialog}
+      <DashboardLayout
+        title="Modèles & signature"
+        subtitle="Gérez vos contrats à signer et vos modèles de checklist réutilisables"
+        maxWidth="5xl"
+      >
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <TemplatesTabNav activeTab={tab} onTabChange={setTab} />
+            {tab === 'contracts' ? (
+              <Button className="shrink-0" onClick={() => setShowModal(true)}>
+                Ajouter un contrat
+              </Button>
+            ) : null}
+            {tab === 'checklists' ? (
+              <Button className="shrink-0" onClick={() => checklistActionsRef.current?.openCreate()}>
+                Nouveau modèle
+              </Button>
+            ) : null}
           </div>
-        )}
-        </div>
+
+          {tab === 'checklists' ? (
+            <ChecklistTemplatesManager
+              agencyId={agencyId}
+              agencyLoading={dataLoading}
+              contractTemplates={templates.map((t) => ({ id: t.id, name: t.name }))}
+              onActionsReady={handleChecklistActionsReady}
+              defaultScheduleUrl={bookingUrl.url}
+              defaultScheduleUrlSupported={bookingUrl.supported}
+              onDefaultScheduleUrlSaved={(url) => setBookingUrl({ supported: true, url })}
+            />
+          ) : null}
+
+          {tab === 'ai-models' ? <AiReferenceModelsManager agencyId={agencyId} /> : null}
+
+          {tab === 'clauses' ? <ClauseLibraryPanel agencyId={agencyId} enabled={clausesEnabled} /> : null}
+
+          {tab === 'contracts' ? (
+          <div className="space-y-4">
+          {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
+
+          <TemplateIntroCard
+            title="Contrats à faire signer"
+            description="Uploadez vos PDF, positionnez la zone de signature et définissez le contrat utilisé par défaut lors de la création de projets."
+            countLabel={`${templates.length} contrat${templates.length !== 1 ? 's' : ''}`}
+          />
+
+          {dataLoading ? (
+            <TemplatesGridSkeleton />
+          ) : templates.length === 0 ? (
+            <TemplateEmptyState
+              icon="📄"
+              title="Aucun contrat"
+              description="Ajoutez votre premier PDF pour le faire signer par vos clients lors de l'onboarding."
+              action={<Button onClick={() => setShowModal(true)}>Ajouter un contrat</Button>}
+            />
+          ) : (
+            <div className="grid min-w-0 gap-4 [&>*]:min-w-0 md:grid-cols-2">
+              {templates.map((template) => (
+                <ContractTemplateCard
+                  key={template.id}
+                  template={template}
+                  isPositioned={isPositioned(template)}
+                  deleting={deletingTemplateId === template.id}
+                  onOpenPdf={(pdfUrl) => void openContractPdf(pdfUrl)}
+                  onEditPosition={setEditingTemplate}
+                  onSetDefault={setDefault}
+                  onRemove={removeTemplate}
+                />
+              ))}
+            </div>
+          )}
+          </div>
+          ) : null}
+
+        {showModal ? (
+          <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
+            <Card className="modal-panel w-full max-w-lg">
+              <h2 className="font-display text-2xl font-bold text-[var(--ink)]">Ajouter un contrat</h2>
+              <form className="mt-4 space-y-4" onSubmit={handleCreate}>
+                <Input placeholder="Nom du contrat" value={name} onChange={(event) => setName(event.target.value)} required />
+                <label className="block text-sm font-body text-[var(--ink-soft)]">
+                  Fichier PDF (optionnel)
+                  <input type="file" accept="application/pdf" className="mt-2 block w-full text-sm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
+                </label>
+                <p className="text-xs font-body text-[var(--ink-muted)]">
+                  Si vous ajoutez un PDF, il sera affiché au client avant la signature. Sinon, seul le nom du contrat apparaîtra.
+                </p>
+                <label className="inline-flex items-center gap-2 text-sm font-body text-[var(--ink-soft)]">
+                  <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
+                  Définir comme contrat par défaut
+                </label>
+                {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  <Button type="submit" disabled={loading}>{loading ? 'Création…' : 'Créer le contrat'}</Button>
+                  <Button type="button" variant="secondary" onClick={closeModal}>Annuler</Button>
+                </div>
+              </form>
+            </Card>
+          </div>
         ) : null}
 
-      {showModal ? (
-        <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center px-4 py-6">
-          <Card className="modal-panel w-full max-w-lg">
-            <h2 className="font-display text-2xl font-bold text-[var(--ink)]">Ajouter un contrat</h2>
-            <form className="mt-4 space-y-4" onSubmit={handleCreate}>
-              <Input placeholder="Nom du contrat" value={name} onChange={(event) => setName(event.target.value)} required />
-              <label className="block text-sm font-body text-[var(--ink-soft)]">
-                Fichier PDF (optionnel)
-                <input type="file" accept="application/pdf" className="mt-2 block w-full text-sm" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-              </label>
-              <p className="text-xs font-body text-[var(--ink-muted)]">
-                Si vous ajoutez un PDF, il sera affiché au client avant la signature. Sinon, seul le nom du contrat apparaîtra.
-              </p>
-              <label className="inline-flex items-center gap-2 text-sm font-body text-[var(--ink-soft)]">
-                <input type="checkbox" checked={isDefault} onChange={(event) => setIsDefault(event.target.checked)} />
-                Définir comme contrat par défaut
-              </label>
-              {error ? <p className="text-sm font-body text-[var(--danger)]">{error}</p> : null}
-              <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={loading}>{loading ? 'Création…' : 'Créer le contrat'}</Button>
-                <Button type="button" variant="secondary" onClick={closeModal}>Annuler</Button>
+        {editingTemplate ? (
+          <div className="modal-backdrop fixed inset-0 z-50 flex items-stretch justify-center p-0 sm:items-center sm:p-4 sm:py-6">
+            <Card className="modal-panel flex h-dvh w-full max-w-3xl flex-col overflow-y-auto rounded-none sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-[var(--radius-lg)]">
+              <h2 className="pt-safe font-display text-xl font-bold text-[var(--ink)] sm:pt-0 sm:text-2xl">
+                Position de la signature — {editingTemplate.name}
+              </h2>
+              <div className="mt-4 pb-[max(1rem,var(--safe-bottom))] sm:pb-0">
+                <PositionEditor
+                  template={editingTemplate}
+                  onSave={async () => {
+                    await loadData()
+                    setEditingTemplate(null)
+                  }}
+                  onClose={() => setEditingTemplate(null)}
+                />
               </div>
-            </form>
-          </Card>
-        </div>
-      ) : null}
-
-      {editingTemplate ? (
-        <div className="modal-backdrop fixed inset-0 z-50 flex items-stretch justify-center p-0 sm:items-center sm:p-4 sm:py-6">
-          <Card className="modal-panel flex h-dvh w-full max-w-3xl flex-col overflow-y-auto rounded-none sm:h-auto sm:max-h-[min(90dvh,900px)] sm:rounded-[var(--radius-lg)]">
-            <h2 className="pt-safe font-display text-xl font-bold text-[var(--ink)] sm:pt-0 sm:text-2xl">
-              Position de la signature — {editingTemplate.name}
-            </h2>
-            <div className="mt-4 pb-[max(1rem,var(--safe-bottom))] sm:pb-0">
-              <PositionEditor
-                template={editingTemplate}
-                onSave={async () => {
-                  await loadData()
-                  setEditingTemplate(null)
-                }}
-                onClose={() => setEditingTemplate(null)}
-              />
-            </div>
-          </Card>
-        </div>
-      ) : null}
-    </DashboardLayout>
+            </Card>
+          </div>
+        ) : null}
+      </DashboardLayout>
+    </>
   )
 }

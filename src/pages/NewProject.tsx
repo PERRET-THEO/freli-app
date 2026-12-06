@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useBlocker, useNavigate, useSearchParams } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import { fetchAgencyAiFlags } from '../lib/agencyQueries'
 import { fetchAgencyBookingUrl, type AgencyBookingUrlState } from '../lib/agencyBookingUrl'
@@ -8,7 +8,7 @@ import { useAgencySession } from '../contexts/AgencyContext'
 import { sendProjectInviteEmail } from '../lib/resend'
 import { supabase } from '../lib/supabase'
 import { DashboardLayout } from '../components/DashboardLayout'
-import { Button, Card } from '../components/ui'
+import { Button, Card, ConfirmDialog } from '../components/ui'
 import {
   ClientInfoStep,
   type ConflictDecision,
@@ -64,6 +64,7 @@ import {
   type ClientWizardMode,
   type ExistingClientSnapshot,
 } from '../lib/clientWizard'
+import { newProjectLeaveState } from '../lib/newProjectLeaveGuard'
 
 type PendingContractLink = {
   checklistItemId: string
@@ -216,6 +217,35 @@ export function NewProject() {
   )
 
   const priceEur = useMemo(() => parsePriceInput(projectPrice), [projectPrice])
+
+  const leaveState = newProjectLeaveState({
+    linkGenerated: Boolean(generatedToken),
+    projectCreated: Boolean(createdProjectId),
+    clientMode,
+    clientFieldsLocked: fieldsReadOnly,
+    form: wizardForm,
+    projectNameEdited: projectNameDirty,
+    checklistItemCount: items.length,
+    price: projectPrice,
+  })
+  const mustConfirmLeave = leaveState !== 'clean'
+
+  // Fermer l'onglet ou recharger en cours de saisie : alerte native du navigateur.
+  useEffect(() => {
+    if (!mustConfirmLeave) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [mustConfirmLeave])
+
+  // Quitter l'assistant en cours de route : fenêtre de confirmation (comme dans Paramètres).
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      mustConfirmLeave && currentLocation.pathname !== nextLocation.pathname,
+  )
 
   const defaultContractBrief = useMemo(
     () => buildDefaultContractBrief(clientFullName, priceEur),
@@ -1162,6 +1192,37 @@ export function NewProject() {
             </div>
           </Card>
         </div>
+      ) : null}
+
+      {blocker.state === 'blocked' ? (
+        leaveState === 'not-sent' ? (
+          <ConfirmDialog
+            title="Quitter avant d’envoyer le lien ?"
+            confirmLabel="Quitter quand même"
+            cancelLabel="Rester sur la page"
+            initialFocus="cancel"
+            tone="primary"
+            onConfirm={() => blocker.proceed()}
+            onCancel={() => blocker.reset()}
+          >
+            <p>
+              Le projet est déjà enregistré, mais le contrat n’est pas finalisé : votre client n’a pas
+              encore reçu son lien.
+            </p>
+          </ConfirmDialog>
+        ) : (
+          <ConfirmDialog
+            title="Quitter sans créer le projet ?"
+            confirmLabel="Quitter sans enregistrer"
+            cancelLabel="Rester sur la page"
+            initialFocus="cancel"
+            tone="danger"
+            onConfirm={() => blocker.proceed()}
+            onCancel={() => blocker.reset()}
+          >
+            <p>Les informations saisies ne sont pas enregistrées et seront perdues.</p>
+          </ConfirmDialog>
+        )
       ) : null}
 
       {loading && !generatedToken ? (

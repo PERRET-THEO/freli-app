@@ -76,7 +76,7 @@ export const CHECKLIST_ITEM_LABELS_CLIENT: Record<ChecklistItemStatus, string> =
   todo: 'À faire',
   submitted: 'Envoyé — en cours de vérification',
   changes_requested: 'À corriger',
-  validated: 'Validé ✓',
+  validated: 'Validé',
 }
 
 export const CHECKLIST_ITEM_LABELS_AGENCY: Record<ChecklistItemStatus, string> = {

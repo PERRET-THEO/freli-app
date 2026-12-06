@@ -1,4 +1,5 @@
 import { Card, Input } from '../ui'
+import { IntegrationMark } from './IntegrationMark'
 import {
   maskWebhookUrl,
   MAX_WEBHOOKS_PER_USER,
@@ -87,7 +88,7 @@ export function WebhooksSection({
   return (
     <Card>
       <div className="flex items-start gap-3">
-        <span className="text-2xl">🔗</span>
+        <IntegrationMark kind="webhooks" />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Webhooks</h2>
           <p className="mt-1 text-sm font-body text-[var(--ink-muted)]">

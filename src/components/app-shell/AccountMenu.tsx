@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { ChevronUp, LifeBuoy, LogOut, Moon, Settings, Sun } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronUp, LifeBuoy, LogOut, Moon, Sun } from 'lucide-react'
 import { useAgencySession } from '../../contexts/AgencyContext'
 import { supabase } from '../../lib/supabase'
 import { supportMailto } from '../../lib/support'
@@ -89,15 +89,6 @@ export function AccountMenu() {
             <p className="truncate font-body text-sm font-medium text-[var(--nav-fg-strong)]">{agencyName}</p>
             <p className="truncate font-body text-xs text-[var(--nav-fg-muted)]">{email ?? '—'}</p>
           </div>
-          <Link
-            to="/dashboard/settings"
-            role="menuitem"
-            onClick={() => setOpen(false)}
-            className="flex items-center gap-2 px-3 py-2 font-body text-sm text-[var(--nav-fg)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg-strong)]"
-          >
-            <NavIcon icon={Settings} size="sm" />
-            Paramètres
-          </Link>
           <a
             href={supportMailto}
             role="menuitem"
@@ -116,7 +107,7 @@ export function AccountMenu() {
             className="flex w-full items-center gap-2 px-3 py-2 font-body text-sm text-[var(--nav-fg)] hover:bg-[var(--nav-hover)] hover:text-[var(--nav-fg-strong)]"
           >
             <NavIcon icon={navTheme === 'dark' ? Sun : Moon} size="sm" />
-            {navTheme === 'dark' ? 'Chrome clair' : 'Chrome sombre'}
+            {navTheme === 'dark' ? 'Barre latérale claire' : 'Barre latérale sombre'}
           </button>
           <button
             type="button"

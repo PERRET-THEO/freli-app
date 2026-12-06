@@ -2,10 +2,13 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { useParams, useSearchParams } from 'react-router-dom'
 import { ScheduleBookingStep } from '../components/onboarding/ScheduleBookingStep'
 import { resolveScheduleUrl, withSchedulePrefill } from '../lib/scheduleEmbed'
+import { PortalConfetti } from '../components/portal/PortalConfetti'
+import { PORTAL_CONFETTI_DURATION_MS } from '../lib/portalConfetti'
 import { PortalCompletedState } from '../components/portal/PortalCompletedState'
 import { PortalFooter } from '../components/portal/PortalFooter'
 import { PortalWelcomeHero } from '../components/portal/PortalWelcomeHero'
-import { Button } from '../components/ui'
+import { AlertTriangle, Check, History, Link2Off, Paperclip, PenLine } from 'lucide-react'
+import { AutoGrowTextarea, Button } from '../components/ui'
 import type { IntegrationResults } from '../lib/integrations/triggerIntegrations'
 import {
   getGeneratedDocumentIdFromSignatureValue,
@@ -54,6 +57,7 @@ import { portalStepUiStatus, type PortalStepUiStatus } from '../lib/portalStepSt
 import type { ChecklistItemType } from '../lib/checklist'
 import {
   FIELD_INPUT_MODES,
+  fieldAutoComplete,
   isInputType,
   isSingleLineType,
   normalizeClientAnswer,
@@ -156,42 +160,6 @@ function SkeletonLoader() {
           </div>
         </div>
       ))}
-    </div>
-  )
-}
-
-function Confetti() {
-  const particles = Array.from({ length: 40 }, (_, i) => i)
-  return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
-      {particles.map((i) => {
-        const left = Math.random() * 100
-        const delay = Math.random() * 2
-        const dur = 2.5 + Math.random() * 2
-        const size = 6 + Math.random() * 6
-        const colors = ['#5B6EF5', '#2dd4a0', '#f5a623', '#8b9bff', '#EF4444', '#F59E0B']
-        const color = colors[i % colors.length]
-        return (
-          <div
-            key={i}
-            className="absolute -top-3 rounded-sm"
-            style={{
-              left: `${left}%`,
-              width: size,
-              height: size,
-              backgroundColor: color,
-              animation: `confetti-fall ${dur}s ${delay}s ease-out forwards`,
-              opacity: 0,
-            }}
-          />
-        )
-      })}
-      <style>{`
-        @keyframes confetti-fall {
-          0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
-        }
-      `}</style>
     </div>
   )
 }
@@ -615,7 +583,7 @@ export function ClientPortal() {
       if (!confettiShown.current) {
         confettiShown.current = true
         setShowConfetti(true)
-        setTimeout(() => setShowConfetti(false), 5000)
+        setTimeout(() => setShowConfetti(false), PORTAL_CONFETTI_DURATION_MS)
       }
       // completed est posé par portal_update_checklist_item (RPC) — pas par le client.
       // Side effects (email, Drive, webhooks) via process-project-completion uniquement.
@@ -933,7 +901,7 @@ export function ClientPortal() {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-[var(--surface)] px-4">
         <div className="rounded-[var(--radius-lg)] bg-[var(--white)] p-8 text-center shadow-lg">
-          <p className="text-5xl">🔗</p>
+          <Link2Off aria-hidden className="mx-auto block h-10 w-10 text-[var(--ink-muted)]" strokeWidth={1.75} />
           <p className="mt-4 font-display text-lg font-bold text-[var(--ink)]">Lien introuvable</p>
           <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">{error}</p>
         </div>
@@ -945,16 +913,16 @@ export function ClientPortal() {
 
   return (
     <div className="min-h-dvh bg-[var(--surface)]" style={portalStyle}>
-      {showConfetti && <Confetti />}
+      {showConfetti && <PortalConfetti />}
 
       <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[color:color-mix(in_srgb,var(--white)_95%,transparent)] pt-safe backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {agencyLogoUrl ? (
-              <img src={agencyLogoUrl} alt="" className="h-8 w-auto rounded-[var(--radius-xs)] object-contain" />
+              <img src={agencyLogoUrl} alt="" className="h-8 w-auto max-w-24 shrink-0 rounded-[var(--radius-xs)] object-contain" />
             ) : (
               <div
-                className="flex h-8 w-8 items-center justify-center rounded-lg font-display text-xs font-extrabold"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg font-display text-xs font-extrabold"
                 style={{
                   backgroundColor: 'var(--portal-accent)',
                   color: 'var(--portal-accent-fg)',
@@ -963,7 +931,8 @@ export function ClientPortal() {
                 {agencyInitials(agencyName)}
               </div>
             )}
-            <div className="hidden min-w-0 sm:block">
+            {/* Le client doit reconnaître son prestataire dès l'ouverture du lien, téléphone compris. */}
+            <div className="min-w-0">
               <p className="truncate font-display text-sm font-bold text-[var(--ink)]">
                 {agencyName}
               </p>
@@ -972,9 +941,9 @@ export function ClientPortal() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 pl-3 sm:gap-3">
             <span className="font-body text-xs font-medium text-[var(--ink-muted)]">{progressPercent}%</span>
-            <div className="h-2 w-24 overflow-hidden rounded-full bg-[var(--surface-warm)] sm:w-32">
+            <div className="h-2 w-16 overflow-hidden rounded-full bg-[var(--surface-warm)] sm:w-32">
               <div className="h-full rounded-full bg-[var(--portal-accent,var(--accent))] transition-all duration-500 ease-out motion-reduce:transition-none" style={{ width: `${progressPercent}%` }} />
             </div>
           </div>
@@ -984,7 +953,7 @@ export function ClientPortal() {
       <main className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6">
         {error && (
           <div className="mb-6 flex items-start gap-3 rounded-[var(--radius-sm)] border border-[var(--amber)] bg-[var(--amber-soft)] p-4">
-            <span className="text-lg">⚠️</span>
+            <AlertTriangle aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-[var(--amber-ink)]" />
             <div className="flex-1">
               <p className="text-sm font-body font-medium text-[var(--ink)]">{error}</p>
               <button onClick={() => setError(null)} className="mt-1 text-xs font-body text-[var(--ink-muted)] underline">Fermer</button>
@@ -994,7 +963,7 @@ export function ClientPortal() {
 
         {restoredDraftCount > 0 && !isCompleted && (
           <div className="mb-6 flex items-start gap-3 rounded-[var(--radius-sm)] border border-[color:color-mix(in_srgb,var(--accent)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_40%,transparent)] p-4">
-            <span className="text-lg">💾</span>
+            <History aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent)]" />
             <div className="flex-1">
               <p className="font-body text-sm font-medium text-[var(--ink)]">
                 Nous avons retrouvé {restoredDraftCount} réponse
@@ -1083,7 +1052,7 @@ export function ClientPortal() {
                         {labelForChecklistItemStatus(status, 'client')}
                       </span>
                     ) : wasSaved ? (
-                      <span className="flex items-center gap-1 rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 font-body text-xs font-medium text-[var(--mint-ink)] animate-pulse">✓ Enregistré</span>
+                      <span className="flex items-center gap-1 rounded-full bg-[var(--mint-soft)] px-2.5 py-0.5 font-body text-xs font-medium text-[var(--mint-ink)] animate-pulse"><Check aria-hidden className="h-3.5 w-3.5" strokeWidth={2.5} />Enregistré</span>
                     ) : null}
                   </div>
                 </button>
@@ -1130,14 +1099,17 @@ export function ClientPortal() {
                           <input
                             type="text"
                             inputMode={FIELD_INPUT_MODES[item.type]}
+                            autoComplete={fieldAutoComplete(item.type)}
                             className="w-full rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 font-body text-base text-[var(--ink)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] transition-all"
                             placeholder={resolveFieldPlaceholder(item.type, item.config)}
                             value={textValues[item.id] ?? ''}
                             onChange={(e) => handleFieldChange(item.id, e.target.value)}
                           />
                         ) : (
-                          <textarea
-                            className="min-h-28 w-full resize-y rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 font-body text-base text-[var(--ink)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] transition-all"
+                          <AutoGrowTextarea
+                            autoComplete="off"
+                            rows={4}
+                            className="max-h-[60vh] min-h-28 w-full resize-none rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--white)] px-4 py-3 font-body text-base text-[var(--ink)] placeholder-[var(--ink-muted)] focus:border-[var(--accent)] focus:outline-none focus:ring-2 focus:ring-[var(--accent-soft)] transition-all"
                             placeholder={resolveFieldPlaceholder(item.type, item.config)}
                             value={textValues[item.id] ?? ''}
                             onChange={(e) => handleFieldChange(item.id, e.target.value)}
@@ -1270,7 +1242,7 @@ export function ClientPortal() {
                           </p>
                         ) : (
                           <p className="font-body text-sm text-[var(--ink-soft)]">
-                            Identifiants transmis ✓ — stockés de façon sécurisée.
+                            Identifiants transmis et stockés de façon sécurisée.
                           </p>
                         )}
                         <button
@@ -1292,7 +1264,7 @@ export function ClientPortal() {
                     {item.type === 'file' && !item.completed && (
                       <div className="space-y-3">
                         <label className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-md)] border-2 border-dashed border-[color:color-mix(in_srgb,var(--accent)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--accent-soft)_30%,transparent)] p-8 text-center transition-colors hover:border-[var(--accent)] hover:bg-[color:color-mix(in_srgb,var(--accent-soft)_50%,transparent)]">
-                          <span className="text-3xl">📎</span>
+                          <Paperclip aria-hidden className="h-7 w-7 text-[var(--accent)]" strokeWidth={1.75} />
                           <span className="font-body text-sm font-medium text-[var(--ink)]">{isSaving ? 'Upload en cours...' : 'Glissez votre fichier ici'}</span>
                           <span className="font-body text-xs text-[var(--ink-muted)]">
                             ou cliquez pour parcourir —{' '}
@@ -1306,7 +1278,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'file' && item.completed && (
                       <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--surface)] p-3">
-                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
+                        <Check aria-hidden className="h-5 w-5 shrink-0 text-[var(--mint-ink)]" strokeWidth={2.5} />
                         <span className="font-body text-sm text-[var(--ink-soft)]">Fichier reçu : {item.value?.split('/').pop()}</span>
                       </div>
                     )}
@@ -1322,14 +1294,15 @@ export function ClientPortal() {
                     {item.type === 'signature' && !item.completed && !isContractPendingGeneration(item.value) && (
                       <div className="space-y-3">
                         <p className="font-body text-sm text-[var(--ink-muted)]">Lisez et signez le contrat ci-dessous.</p>
-                        <Button onClick={() => setSigningItemId(item.id)} disabled={isSaving} className="w-full sm:w-auto">
-                          ✍️ Signer le contrat →
+                        <Button onClick={() => setSigningItemId(item.id)} disabled={isSaving} className="w-full gap-2 sm:w-auto">
+                          <PenLine aria-hidden className="h-4 w-4" />
+                          Signer le contrat →
                         </Button>
                       </div>
                     )}
                     {item.type === 'signature' && item.completed && (
                       <div className="flex items-start gap-3 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] p-4">
-                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
+                        <Check aria-hidden className="h-5 w-5 shrink-0 text-[var(--mint-ink)]" strokeWidth={2.5} />
                         <div>
                           <p className="font-body text-sm font-medium text-[var(--ink)]">Contrat signé</p>
                           {item.value?.startsWith('http') && (
@@ -1353,7 +1326,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'schedule' && item.completed && (
                       <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] p-3">
-                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
+                        <Check aria-hidden className="h-5 w-5 shrink-0 text-[var(--mint-ink)]" strokeWidth={2.5} />
                         <span className="font-body text-sm text-[var(--ink-soft)]">
                           Rendez-vous réservé
                         </span>
@@ -1406,7 +1379,7 @@ export function ClientPortal() {
                     )}
                     {item.type === 'payment' && item.completed && (
                       <div className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] p-3">
-                        <span className="text-lg text-[var(--mint-ink)]">✓</span>
+                        <Check aria-hidden className="h-5 w-5 shrink-0 text-[var(--mint-ink)]" strokeWidth={2.5} />
                         <span className="font-body text-sm text-[var(--ink-soft)]">
                           Paiement confirmé — {formatEuro(project.price)}
                         </span>

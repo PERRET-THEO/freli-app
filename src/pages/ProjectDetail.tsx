@@ -8,7 +8,7 @@ import { ChecklistReviewPanel } from '../components/review/ChecklistReviewPanel'
 import { SmartRemindersPanel } from '../components/reminders/SmartRemindersPanel'
 import { ContractGeneratorPanel } from '../components/contracts/ContractGeneratorPanel'
 import { ClientActivityTimeline } from '../components/client/ClientActivityTimeline'
-import { Badge, Button, Card, Input } from '../components/ui'
+import { Badge, Button, Card, Input, useConfirm } from '../components/ui'
 import {
   mergeClientActivityEvents,
   type ClientActivityEvent,
@@ -594,6 +594,7 @@ export function ProjectDetail() {
     setPaymentFeedback(null)
   }
 
+  const { confirm, confirmDialog } = useConfirm()
   const handleSavePrice = async () => {
     if (!project) return
     const next = parsePriceInput(priceDraft)
@@ -605,9 +606,11 @@ export function ProjectDetail() {
     }
     if (
       needsCheckoutInvalidate &&
-      !window.confirm(
-        'Le lien actuel sera désactivé ; un nouveau lien sera créé au nouveau montant.',
-      )
+      !(await confirm({
+        title: 'Changer le montant ?',
+        message: 'Le lien de paiement actuel sera désactivé et un nouveau lien sera créé au nouveau montant.',
+        confirmLabel: 'Changer le montant',
+      }))
     ) {
       return
     }
@@ -944,615 +947,618 @@ export function ProjectDetail() {
     : false
 
   return (
-    <DashboardLayout maxWidth="7xl">
-      <nav className="mb-2 text-sm font-body text-[var(--ink-muted)]" aria-label="Fil d'Ariane">
-        <Link to="/dashboard" className="text-[var(--accent)] underline-offset-2 hover:underline">
-          Vue d&apos;ensemble
-        </Link>
-        <span className="mx-1.5" aria-hidden>
-          /
-        </span>
-        {project?.client_id ? (
-          <Link
-            to={`/dashboard/client/${project.client_id}`}
-            className="text-[var(--accent)] underline-offset-2 hover:underline"
-          >
-            {clientDisplayName}
+    <>
+      {confirmDialog}
+      <DashboardLayout maxWidth="7xl">
+        <nav className="mb-2 text-sm font-body text-[var(--ink-muted)]" aria-label="Fil d'Ariane">
+          <Link to="/dashboard" className="text-[var(--accent)] underline-offset-2 hover:underline">
+            Vue d&apos;ensemble
           </Link>
-        ) : (
-          <span>{clientDisplayName}</span>
-        )}
-        {showTitleCrumb ? (
-          <>
-            <span className="mx-1.5" aria-hidden>
-              /
-            </span>
-            <span className="text-[var(--ink)]" aria-current="page">
-              {layoutTitle}
-            </span>
-          </>
-        ) : null}
-      </nav>
-
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)] [overflow-wrap:anywhere]">
-            {layoutTitle}
-          </h1>
-          {project ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-              <Badge
-                variant={project.derivedStatus ?? project.status}
-                className="normal-case tracking-normal"
-              />
-              <span className="text-sm font-body text-[var(--ink-muted)]">Créé le {createdAtLabel}</span>
-            </div>
-          ) : null}
-        </div>
-        {project ? (
-          <div className="relative flex shrink-0 items-center gap-2">
-            <button
-              ref={clientButtonRef}
-              type="button"
-              aria-haspopup="dialog"
-              aria-label={`Coordonnées du client : ${clientDisplayName}`}
-              title="Coordonnées du client"
-              onClick={() => setShowClientModal(true)}
-              className={ICON_BUTTON}
+          <span className="mx-1.5" aria-hidden>
+            /
+          </span>
+          {project?.client_id ? (
+            <Link
+              to={`/dashboard/client/${project.client_id}`}
+              className="text-[var(--accent)] underline-offset-2 hover:underline"
             >
-              <UserRound className="h-5 w-5" aria-hidden />
-            </button>
-            <Button
-              variant="secondary"
-              className="min-h-11 gap-2 whitespace-nowrap !px-4 !py-2 max-sm:flex-1 sm:min-h-10"
-              onClick={() => void handleCopyClientLink(project.token)}
-            >
-              <Link2 className="h-4 w-4 shrink-0" aria-hidden />
-              <span>
-                Copier le lien<span className="max-[379px]:sr-only"> client</span>
+              {clientDisplayName}
+            </Link>
+          ) : (
+            <span>{clientDisplayName}</span>
+          )}
+          {showTitleCrumb ? (
+            <>
+              <span className="mx-1.5" aria-hidden>
+                /
               </span>
-            </Button>
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              aria-label="Autres actions sur le projet"
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-              className={ICON_BUTTON}
-            >
-              <MoreHorizontal className="h-5 w-5" aria-hidden />
-            </button>
-            {menuOpen ? (
-              <ProjectActionsMenu
-                token={project.token}
-                triggerRef={menuTriggerRef}
-                className="right-0 top-full mt-1"
-                showCopyLink={false}
-                onClose={() => setMenuOpen(false)}
-                onCopyLink={(token) => void handleCopyClientLink(token)}
-                onDelete={() => {
-                  setMenuOpen(false)
-                  setShowDeleteModal(true)
-                }}
-              />
+              <span className="text-[var(--ink)]" aria-current="page">
+                {layoutTitle}
+              </span>
+            </>
+          ) : null}
+        </nav>
+
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[var(--ink)] [overflow-wrap:anywhere]">
+              {layoutTitle}
+            </h1>
+            {project ? (
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Badge
+                  variant={project.derivedStatus ?? project.status}
+                  className="normal-case tracking-normal"
+                />
+                <span className="text-sm font-body text-[var(--ink-muted)]">Créé le {createdAtLabel}</span>
+              </div>
             ) : null}
           </div>
-        ) : null}
-      </header>
-
-      {project && nextActionShown ? (
-        <div className="mt-5 sm:mt-6">
-          <ProjectNextActionBanner
-            next={nextActionShown}
-            busyKind={nextBusyKind}
-            onAction={handleNextAction}
-          />
-        </div>
-      ) : null}
-
-      {project ? (
-        // La composition suit la largeur réellement disponible (barre latérale épinglée ou non).
-        <div className="@container mt-4 sm:mt-6">
-          <div className="grid items-start gap-4 sm:gap-6 @[52rem]:grid-cols-[minmax(0,1fr)_20rem] @[52rem]:grid-rows-[auto_auto_auto_1fr] @[72rem]:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="min-w-0 @[52rem]:col-start-1 @[52rem]:row-start-1">
-              <ChecklistReviewPanel
-                projectId={project.id}
-                items={items}
-                signatureProofs={signatureProofs}
-                progress={{ completed: completedCount, total: totalCount }}
-                onReviewed={async () => {
-                  await loadProject()
-                  setSmartRemindersKey((key) => key + 1)
-                }}
-                aiRemindersEnabled={aiRemindersEnabled}
-              />
+          {project ? (
+            <div className="relative flex shrink-0 items-center gap-2">
+              <button
+                ref={clientButtonRef}
+                type="button"
+                aria-haspopup="dialog"
+                aria-label={`Coordonnées du client : ${clientDisplayName}`}
+                title="Coordonnées du client"
+                onClick={() => setShowClientModal(true)}
+                className={ICON_BUTTON}
+              >
+                <UserRound className="h-5 w-5" aria-hidden />
+              </button>
+              <Button
+                variant="secondary"
+                className="min-h-11 gap-2 whitespace-nowrap !px-4 !py-2 max-sm:flex-1 sm:min-h-10"
+                onClick={() => void handleCopyClientLink(project.token)}
+              >
+                <Link2 className="h-4 w-4 shrink-0" aria-hidden />
+                <span>
+                  Copier le lien<span className="max-[379px]:sr-only"> client</span>
+                </span>
+              </Button>
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                aria-label="Autres actions sur le projet"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen((open) => !open)}
+                className={ICON_BUTTON}
+              >
+                <MoreHorizontal className="h-5 w-5" aria-hidden />
+              </button>
+              {menuOpen ? (
+                <ProjectActionsMenu
+                  token={project.token}
+                  triggerRef={menuTriggerRef}
+                  className="right-0 top-full mt-1"
+                  showCopyLink={false}
+                  onClose={() => setMenuOpen(false)}
+                  onCopyLink={(token) => void handleCopyClientLink(token)}
+                  onDelete={() => {
+                    setMenuOpen(false)
+                    setShowDeleteModal(true)
+                  }}
+                />
+              ) : null}
             </div>
+          ) : null}
+        </header>
 
-            <aside
-              aria-label="Client, relances et paiement"
-              className="min-w-0 gap-6 *:break-inside-avoid [&>*:not(:last-child)]:mb-4 sm:[&>*:not(:last-child)]:mb-6 @[35rem]:columns-2 @[52rem]:col-start-2 @[52rem]:row-span-4 @[52rem]:row-start-1 @[52rem]:columns-1"
-            >
-              {/* Projet terminé sans relance envoyée : rien à montrer ni à faire ici. */}
-              {project.status === 'completed' && reminderLogs.length === 0 ? null : (
-                <AsideCard id="project-reminders" title="Relances">
-                  <p className="mt-2 text-sm font-body text-[var(--ink-soft)]">
-                    {project.last_reminder_sent_at
-                      ? `Dernière relance ${formatRelative(project.last_reminder_sent_at)}`
-                      : 'Aucune relance envoyée pour l’instant.'}
-                  </p>
-                  {allSettled ? (
-                    <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                      Checklist complétée : plus besoin de relancer.
+        {project && nextActionShown ? (
+          <div className="mt-5 sm:mt-6">
+            <ProjectNextActionBanner
+              next={nextActionShown}
+              busyKind={nextBusyKind}
+              onAction={handleNextAction}
+            />
+          </div>
+        ) : null}
+
+        {project ? (
+          // La composition suit la largeur réellement disponible (barre latérale épinglée ou non).
+          <div className="@container mt-4 sm:mt-6">
+            <div className="grid items-start gap-4 sm:gap-6 @[52rem]:grid-cols-[minmax(0,1fr)_20rem] @[52rem]:grid-rows-[auto_auto_auto_1fr] @[72rem]:grid-cols-[minmax(0,1fr)_22rem]">
+              <div className="min-w-0 @[52rem]:col-start-1 @[52rem]:row-start-1">
+                <ChecklistReviewPanel
+                  projectId={project.id}
+                  items={items}
+                  signatureProofs={signatureProofs}
+                  progress={{ completed: completedCount, total: totalCount }}
+                  onReviewed={async () => {
+                    await loadProject()
+                    setSmartRemindersKey((key) => key + 1)
+                  }}
+                  aiRemindersEnabled={aiRemindersEnabled}
+                />
+              </div>
+
+              <aside
+                aria-label="Client, relances et paiement"
+                className="min-w-0 gap-6 *:break-inside-avoid [&>*:not(:last-child)]:mb-4 sm:[&>*:not(:last-child)]:mb-6 @[35rem]:columns-2 @[52rem]:col-start-2 @[52rem]:row-span-4 @[52rem]:row-start-1 @[52rem]:columns-1"
+              >
+                {/* Projet terminé sans relance envoyée : rien à montrer ni à faire ici. */}
+                {project.status === 'completed' && reminderLogs.length === 0 ? null : (
+                  <AsideCard id="project-reminders" title="Relances">
+                    <p className="mt-2 text-sm font-body text-[var(--ink-soft)]">
+                      {project.last_reminder_sent_at
+                        ? `Dernière relance ${formatRelative(project.last_reminder_sent_at)}`
+                        : 'Aucune relance envoyée pour l’instant.'}
                     </p>
-                  ) : null}
-                  {unreachableClient ? (
-                    <p className="mt-1 text-xs font-body text-[var(--status-blocked)]">
-                      Relances automatiques suspendues : {consecutiveAutoReminders} sans réponse (plafond{' '}
-                      {reminderMaxPerProject}).
-                      {nextActionShown?.secondary?.kind === 'reset_cap' ? null : (
-                        <>
-                          {' '}
+                    {allSettled ? (
+                      <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                        Checklist complétée : plus besoin de relancer.
+                      </p>
+                    ) : null}
+                    {unreachableClient ? (
+                      <p className="mt-1 text-xs font-body text-[var(--status-blocked)]">
+                        Relances automatiques suspendues : {consecutiveAutoReminders} sans réponse (plafond{' '}
+                        {reminderMaxPerProject}).
+                        {nextActionShown?.secondary?.kind === 'reset_cap' ? null : (
+                          <>
+                            {' '}
+                            <button
+                              type="button"
+                              className="font-medium text-[var(--accent)] underline underline-offset-2 disabled:opacity-50"
+                              onClick={() => void handleResetReminderCap()}
+                              disabled={resettingCap}
+                            >
+                              {resettingCap ? 'Réarmement…' : 'Les réarmer'}
+                            </button>
+                          </>
+                        )}
+                      </p>
+                    ) : null}
+
+                    {allSettled ? null : aiRemindersEnabled ? (
+                      <SmartRemindersPanel
+                        key={smartRemindersKey}
+                        embedded
+                        autoPaused={unreachableClient}
+                        projectId={project.id}
+                        aiEnabled={aiRemindersEnabled}
+                        clientActionLabels={clientActionLabels}
+                        initialReminders={panelReminders}
+                        onSent={loadProject}
+                        onRequestGenerate={async () => {
+                          await handleSendReminder()
+                        }}
+                      />
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
+                        onClick={() => void handleSendReminder()}
+                        disabled={reminderDisabled}
+                      >
+                        {sendingReminder ? 'Envoi…' : 'Envoyer une relance'}
+                      </Button>
+                    )}
+                    {reminderFeedback ? (
+                      <p className="mt-2 text-sm font-body text-[var(--mint-ink)]" role="status">
+                        {reminderFeedback}
+                      </p>
+                    ) : null}
+                    {error ? (
+                      <p className="mt-2 text-sm font-body text-[var(--danger)]" role="alert">
+                        {error}
+                      </p>
+                    ) : null}
+
+                    {reminderLogs.length > 0 ? (
+                      <div className="mt-4 border-t border-[var(--border)] pt-3">
+                        <h3 className="text-xs font-body font-medium text-[var(--ink-soft)]">Historique</h3>
+                        <ul className="mt-2 space-y-1.5">
+                          {visibleReminderLogs.map((log) => (
+                            <li
+                              key={log.id}
+                              className="flex items-center justify-between gap-2 text-xs font-body text-[var(--ink-muted)]"
+                            >
+                              <span>{formatRelative(log.sent_at)}</span>
+                              <span
+                                className={`rounded-full px-2 py-0.5 ${
+                                  log.source === 'auto'
+                                    ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
+                                    : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
+                                }`}
+                              >
+                                {log.source === 'auto' ? 'Auto' : 'Manuelle'}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                        {reminderLogs.length > 3 ? (
                           <button
                             type="button"
-                            className="font-medium text-[var(--accent)] underline underline-offset-2 disabled:opacity-50"
-                            onClick={() => void handleResetReminderCap()}
-                            disabled={resettingCap}
+                            aria-expanded={showAllReminderLogs}
+                            className="mt-1 min-h-11 text-xs font-body font-medium text-[var(--accent)] underline-offset-2 hover:underline sm:min-h-8"
+                            onClick={() => setShowAllReminderLogs((value) => !value)}
                           >
-                            {resettingCap ? 'Réarmement…' : 'Les réarmer'}
+                            {showAllReminderLogs ? 'Réduire' : `Voir tout (${reminderLogs.length})`}
                           </button>
-                        </>
-                      )}
-                    </p>
-                  ) : null}
-
-                  {allSettled ? null : aiRemindersEnabled ? (
-                    <SmartRemindersPanel
-                      key={smartRemindersKey}
-                      embedded
-                      autoPaused={unreachableClient}
-                      projectId={project.id}
-                      aiEnabled={aiRemindersEnabled}
-                      clientActionLabels={clientActionLabels}
-                      initialReminders={panelReminders}
-                      onSent={loadProject}
-                      onRequestGenerate={async () => {
-                        await handleSendReminder()
-                      }}
-                    />
-                  ) : (
-                    <Button
-                      variant="secondary"
-                      className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
-                      onClick={() => void handleSendReminder()}
-                      disabled={reminderDisabled}
-                    >
-                      {sendingReminder ? 'Envoi…' : 'Envoyer une relance'}
-                    </Button>
-                  )}
-                  {reminderFeedback ? (
-                    <p className="mt-2 text-sm font-body text-[var(--mint-ink)]" role="status">
-                      {reminderFeedback}
-                    </p>
-                  ) : null}
-                  {error ? (
-                    <p className="mt-2 text-sm font-body text-[var(--danger)]" role="alert">
-                      {error}
-                    </p>
-                  ) : null}
-
-                  {reminderLogs.length > 0 ? (
-                    <div className="mt-4 border-t border-[var(--border)] pt-3">
-                      <h3 className="text-xs font-body font-medium text-[var(--ink-soft)]">Historique</h3>
-                      <ul className="mt-2 space-y-1.5">
-                        {visibleReminderLogs.map((log) => (
-                          <li
-                            key={log.id}
-                            className="flex items-center justify-between gap-2 text-xs font-body text-[var(--ink-muted)]"
-                          >
-                            <span>{formatRelative(log.sent_at)}</span>
-                            <span
-                              className={`rounded-full px-2 py-0.5 ${
-                                log.source === 'auto'
-                                  ? 'bg-[var(--accent-soft)] text-[var(--accent-strong)]'
-                                  : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
-                              }`}
-                            >
-                              {log.source === 'auto' ? 'Auto' : 'Manuelle'}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                      {reminderLogs.length > 3 ? (
-                        <button
-                          type="button"
-                          aria-expanded={showAllReminderLogs}
-                          className="mt-1 min-h-11 text-xs font-body font-medium text-[var(--accent)] underline-offset-2 hover:underline sm:min-h-8"
-                          onClick={() => setShowAllReminderLogs((value) => !value)}
-                        >
-                          {showAllReminderLogs ? 'Réduire' : `Voir tout (${reminderLogs.length})`}
-                        </button>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </AsideCard>
-              )}
-
-              {paymentLifecycle ? (
-                <AsideCard
-                  id="project-payment"
-                  title="Paiement"
-                  aside={
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-xs font-body ${
-                        paymentLifecycle === 'paid'
-                          ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
-                          : paymentLifecycle === 'failed'
-                            ? 'bg-[var(--amber-soft)] text-[var(--amber-ink)]'
-                            : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
-                      }`}
-                    >
-                      {paymentLifecycle === 'paid'
-                        ? 'Payé par le client'
-                        : PAYMENT_LIFECYCLE_LABELS[paymentLifecycle]}
-                    </span>
-                  }
-                >
-                  {!editingPrice ? (
-                    <div className="mt-2 flex items-baseline gap-3">
-                      <p className="font-display text-2xl font-bold text-[var(--ink)]">
-                        {formatEuro(project.price)}
-                      </p>
-                      {priceEditable ? (
-                        <button
-                          type="button"
-                          onClick={startEditPrice}
-                          className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)] underline"
-                        >
-                          Modifier
-                        </button>
-                      ) : paymentLifecycle === 'paid' || paymentLifecycle === 'refunded' ? (
-                        <span className="text-xs font-body text-[var(--ink-muted)]">
-                          Montant verrouillé après paiement
-                        </span>
-                      ) : null}
-                    </div>
-                  ) : (
-                    <div className="mt-3 space-y-3">
-                      <label className="block" htmlFor="project-price-draft">
-                        <span className="text-xs font-body font-medium text-[var(--ink-soft)]">
-                          Nouveau montant (€)
-                        </span>
-                        <Input
-                          ref={priceInputRef}
-                          id="project-price-draft"
-                          type="number"
-                          min={0.01}
-                          step={0.01}
-                          className="mt-1"
-                          value={priceDraft}
-                          onChange={(e) => {
-                            setPriceDraft(e.target.value)
-                            if (priceFieldError) setPriceFieldError(null)
-                          }}
-                          disabled={savingPrice}
-                          invalid={Boolean(priceFieldError)}
-                          aria-describedby={
-                            priceFieldError ? 'project-price-draft-error' : undefined
-                          }
-                        />
-                      </label>
-                      {priceFieldError ? (
-                        <p
-                          id="project-price-draft-error"
-                          role="alert"
-                          className="text-xs font-body text-[var(--amber-ink)]"
-                        >
-                          {priceFieldError}
-                        </p>
-                      ) : null}
-                      {needsCheckoutInvalidate ? (
-                        <p className="text-xs font-body text-[var(--ink-muted)]">
-                          Le lien actuel sera désactivé ; un nouveau lien sera créé au nouveau
-                          montant.
-                        </p>
-                      ) : null}
-                      {project.last_payment_email_sent_at ? (
-                        <label className="flex cursor-pointer items-start gap-2">
-                          <input
-                            type="checkbox"
-                            className="mt-0.5 accent-[var(--accent)]"
-                            checked={resendPaymentEmail}
-                            onChange={(e) => setResendPaymentEmail(e.target.checked)}
-                            disabled={savingPrice}
-                          />
-                          <span className="text-xs font-body text-[var(--ink-soft)]">
-                            Renvoyer le nouveau lien au client
-                          </span>
-                        </label>
-                      ) : null}
-                      <div className="flex flex-wrap gap-2">
-                        <Button onClick={() => void handleSavePrice()} disabled={savingPrice}>
-                          {savingPrice ? 'Enregistrement…' : 'Enregistrer'}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            setEditingPrice(false)
-                            setPriceFieldError(null)
-                          }}
-                          disabled={savingPrice}
-                        >
-                          Annuler
-                        </Button>
+                        ) : null}
                       </div>
-                    </div>
-                  )}
+                    ) : null}
+                  </AsideCard>
+                )}
 
-                  {paymentLifecycle === 'link_sent' && project.last_payment_email_sent_at ? (
-                    <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                      Lien envoyé {formatRelative(project.last_payment_email_sent_at)}
-                    </p>
-                  ) : null}
-
-                  {paymentLifecycle === 'link_created' ? (
-                    <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                      Lien de paiement créé — pas encore envoyé par email.
-                    </p>
-                  ) : null}
-
-                  {paymentLifecycle === 'not_available' ? (
-                    <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
-                      {paymentUnlockInfo.lockMessage ??
-                        'Le paiement se débloque quand les étapes précédentes obligatoires sont soumises (contrat signé inclus).'}
-                    </p>
-                  ) : null}
-
-                  {canRequestPayment ? (
-                    <>
-                      <Button
-                          variant="secondary"
-                          className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
-                          onClick={handleSendPaymentLink}
-                          disabled={sendingPayment}
-                        >
-                        {sendingPayment
-                          ? 'Envoi…'
-                          : paymentLifecycle === 'link_sent'
-                            ? 'Renvoyer le lien de paiement'
-                            : paymentLifecycle === 'link_created'
-                              ? 'Envoyer le lien par email'
-                              : 'Envoyer le lien de paiement'}
-                      </Button>
-                      {project.stripe_checkout_url ? (
-                        <button
-                          onClick={handleCopyPaymentLink}
-                          className="mt-2 block text-xs font-body text-[var(--ink-muted)] underline"
-                        >
-                          Copier le lien de paiement
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-
-                  {paymentLifecycle === 'paid' ? (
-                    <>
-                      <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
-                        Le virement vers votre compte bancaire est géré automatiquement par Stripe.
-                        Consultez votre espace Stripe pour le détail.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleOpenStripeDashboard}
-                        disabled={openingStripe}
-                        className="mt-2 block text-xs font-body text-[var(--accent)] underline disabled:opacity-50"
+                {paymentLifecycle ? (
+                  <AsideCard
+                    id="project-payment"
+                    title="Paiement"
+                    aside={
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-xs font-body ${
+                          paymentLifecycle === 'paid'
+                            ? 'bg-[var(--mint-soft)] text-[var(--mint-ink)]'
+                            : paymentLifecycle === 'failed'
+                              ? 'bg-[var(--amber-soft)] text-[var(--amber-ink)]'
+                              : 'bg-[var(--surface-warm)] text-[var(--ink-soft)]'
+                        }`}
                       >
-                        {openingStripe ? 'Ouverture…' : 'Voir dans Stripe →'}
-                      </button>
-                    </>
-                  ) : null}
+                        {paymentLifecycle === 'paid'
+                          ? 'Payé par le client'
+                          : PAYMENT_LIFECYCLE_LABELS[paymentLifecycle]}
+                      </span>
+                    }
+                  >
+                    {!editingPrice ? (
+                      <div className="mt-2 flex items-baseline gap-3">
+                        <p className="font-display text-2xl font-bold text-[var(--ink)]">
+                          {formatEuro(project.price)}
+                        </p>
+                        {priceEditable ? (
+                          <button
+                            type="button"
+                            onClick={startEditPrice}
+                            className="inline-flex min-h-11 items-center sm:min-h-0 text-xs font-body text-[var(--accent)] underline"
+                          >
+                            Modifier
+                          </button>
+                        ) : paymentLifecycle === 'paid' || paymentLifecycle === 'refunded' ? (
+                          <span className="text-xs font-body text-[var(--ink-muted)]">
+                            Montant verrouillé après paiement
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div className="mt-3 space-y-3">
+                        <label className="block" htmlFor="project-price-draft">
+                          <span className="text-xs font-body font-medium text-[var(--ink-soft)]">
+                            Nouveau montant (€)
+                          </span>
+                          <Input
+                            ref={priceInputRef}
+                            id="project-price-draft"
+                            type="number"
+                            min={0.01}
+                            step={0.01}
+                            className="mt-1"
+                            value={priceDraft}
+                            onChange={(e) => {
+                              setPriceDraft(e.target.value)
+                              if (priceFieldError) setPriceFieldError(null)
+                            }}
+                            disabled={savingPrice}
+                            invalid={Boolean(priceFieldError)}
+                            aria-describedby={
+                              priceFieldError ? 'project-price-draft-error' : undefined
+                            }
+                          />
+                        </label>
+                        {priceFieldError ? (
+                          <p
+                            id="project-price-draft-error"
+                            role="alert"
+                            className="text-xs font-body text-[var(--amber-ink)]"
+                          >
+                            {priceFieldError}
+                          </p>
+                        ) : null}
+                        {needsCheckoutInvalidate ? (
+                          <p className="text-xs font-body text-[var(--ink-muted)]">
+                            Le lien actuel sera désactivé ; un nouveau lien sera créé au nouveau
+                            montant.
+                          </p>
+                        ) : null}
+                        {project.last_payment_email_sent_at ? (
+                          <label className="flex cursor-pointer items-start gap-2">
+                            <input
+                              type="checkbox"
+                              className="mt-0.5 accent-[var(--accent)]"
+                              checked={resendPaymentEmail}
+                              onChange={(e) => setResendPaymentEmail(e.target.checked)}
+                              disabled={savingPrice}
+                            />
+                            <span className="text-xs font-body text-[var(--ink-soft)]">
+                              Renvoyer le nouveau lien au client
+                            </span>
+                          </label>
+                        ) : null}
+                        <div className="flex flex-wrap gap-2">
+                          <Button onClick={() => void handleSavePrice()} disabled={savingPrice}>
+                            {savingPrice ? 'Enregistrement…' : 'Enregistrer'}
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            onClick={() => {
+                              setEditingPrice(false)
+                              setPriceFieldError(null)
+                            }}
+                            disabled={savingPrice}
+                          >
+                            Annuler
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
-                  {paymentLifecycle === 'failed' ? (
-                    <p className="mt-2 text-xs font-body text-[var(--amber-ink)]">
-                      Le dernier paiement a échoué. Vous pouvez renvoyer un lien dès que le paiement
-                      est débloqué.
-                    </p>
-                  ) : null}
-
-                  {paymentLifecycle === 'refunded' ? (
-                    <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
-                      Paiement remboursé intégralement.
-                    </p>
-                  ) : null}
-
-                  {paymentFeedback ? (
-                    <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{paymentFeedback}</p>
-                  ) : null}
-                  {paymentError ? (
-                    <p className="mt-2 text-sm font-body text-[var(--danger)]">{paymentError}</p>
-                  ) : null}
-                </AsideCard>
-              ) : null}
-
-              <AsideCard title="Documents">
-                <ProjectSalesDocumentsSection
-                  className="mt-3"
-                  agencyId={project.agency_id}
-                  projectId={project.id}
-                  clientId={project.client_id}
-                />
-                <div className="mt-4 border-t border-[var(--border)] pt-3">
-                  <h3 className="text-xs font-body font-medium text-[var(--ink-soft)]">Google Drive</h3>
-                  {project.google_drive_folder_url ? (
-                    <>
+                    {paymentLifecycle === 'link_sent' && project.last_payment_email_sent_at ? (
                       <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                        {project.google_drive_sync_status === 'partial'
-                          ? 'Documents partiellement synchronisés vers Drive.'
-                          : project.google_drive_files_synced_at
-                            ? 'Documents, contrats signés et récap copiés dans le dossier.'
-                            : 'Créé automatiquement à la fin de l\u2019onboarding.'}
+                        Lien envoyé {formatRelative(project.last_payment_email_sent_at)}
                       </p>
-                      <a
-                        href={project.google_drive_folder_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-body text-[var(--accent)] underline underline-offset-2 sm:min-h-9"
-                      >
-                        Ouvrir le dossier client
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                      </a>
-                      {project.google_drive_sync_status === 'partial' ? (
+                    ) : null}
+
+                    {paymentLifecycle === 'link_created' ? (
+                      <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                        Lien de paiement créé — pas encore envoyé par email.
+                      </p>
+                    ) : null}
+
+                    {paymentLifecycle === 'not_available' ? (
+                      <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
+                        {paymentUnlockInfo.lockMessage ??
+                          'Le paiement se débloque quand les étapes précédentes obligatoires sont soumises (contrat signé inclus).'}
+                      </p>
+                    ) : null}
+
+                    {canRequestPayment ? (
+                      <>
+                        <Button
+                            variant="secondary"
+                            className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
+                            onClick={handleSendPaymentLink}
+                            disabled={sendingPayment}
+                          >
+                          {sendingPayment
+                            ? 'Envoi…'
+                            : paymentLifecycle === 'link_sent'
+                              ? 'Renvoyer le lien de paiement'
+                              : paymentLifecycle === 'link_created'
+                                ? 'Envoyer le lien par email'
+                                : 'Envoyer le lien de paiement'}
+                        </Button>
+                        {project.stripe_checkout_url ? (
+                          <button
+                            onClick={handleCopyPaymentLink}
+                            className="mt-2 block text-xs font-body text-[var(--ink-muted)] underline"
+                          >
+                            Copier le lien de paiement
+                          </button>
+                        ) : null}
+                      </>
+                    ) : null}
+
+                    {paymentLifecycle === 'paid' ? (
+                      <>
+                        <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
+                          Le virement vers votre compte bancaire est géré automatiquement par Stripe.
+                          Consultez votre espace Stripe pour le détail.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleOpenStripeDashboard}
+                          disabled={openingStripe}
+                          className="mt-2 block text-xs font-body text-[var(--accent)] underline disabled:opacity-50"
+                        >
+                          {openingStripe ? 'Ouverture…' : 'Voir dans Stripe →'}
+                        </button>
+                      </>
+                    ) : null}
+
+                    {paymentLifecycle === 'failed' ? (
+                      <p className="mt-2 text-xs font-body text-[var(--amber-ink)]">
+                        Le dernier paiement a échoué. Vous pouvez renvoyer un lien dès que le paiement
+                        est débloqué.
+                      </p>
+                    ) : null}
+
+                    {paymentLifecycle === 'refunded' ? (
+                      <p className="mt-2 text-xs font-body text-[var(--ink-muted)]">
+                        Paiement remboursé intégralement.
+                      </p>
+                    ) : null}
+
+                    {paymentFeedback ? (
+                      <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{paymentFeedback}</p>
+                    ) : null}
+                    {paymentError ? (
+                      <p className="mt-2 text-sm font-body text-[var(--danger)]">{paymentError}</p>
+                    ) : null}
+                  </AsideCard>
+                ) : null}
+
+                <AsideCard title="Documents">
+                  <ProjectSalesDocumentsSection
+                    className="mt-3"
+                    agencyId={project.agency_id}
+                    projectId={project.id}
+                    clientId={project.client_id}
+                  />
+                  <div className="mt-4 border-t border-[var(--border)] pt-3">
+                    <h3 className="text-xs font-body font-medium text-[var(--ink-soft)]">Google Drive</h3>
+                    {project.google_drive_folder_url ? (
+                      <>
+                        <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                          {project.google_drive_sync_status === 'partial'
+                            ? 'Documents partiellement synchronisés vers Drive.'
+                            : project.google_drive_files_synced_at
+                              ? 'Documents, contrats signés et récap copiés dans le dossier.'
+                              : 'Créé automatiquement à la fin de l\u2019onboarding.'}
+                        </p>
+                        <a
+                          href={project.google_drive_folder_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-body text-[var(--accent)] underline underline-offset-2 sm:min-h-9"
+                        >
+                          Ouvrir le dossier client
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                        </a>
+                        {project.google_drive_sync_status === 'partial' ? (
+                          <Button
+                            variant="secondary"
+                            className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
+                            onClick={handleCreateDriveFolder}
+                            disabled={syncingDrive}
+                          >
+                            {syncingDrive ? 'Synchronisation…' : 'Relancer la synchronisation'}
+                          </Button>
+                        ) : null}
+                      </>
+                    ) : project.status === 'completed' ? (
+                      <>
+                        <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
+                          Aucun dossier Drive pour ce projet.
+                        </p>
                         <Button
                           variant="secondary"
                           className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
                           onClick={handleCreateDriveFolder}
                           disabled={syncingDrive}
                         >
-                          {syncingDrive ? 'Synchronisation…' : 'Relancer la synchronisation'}
+                          {syncingDrive ? 'Synchronisation…' : 'Synchroniser vers Drive'}
                         </Button>
-                      ) : null}
-                    </>
-                  ) : project.status === 'completed' ? (
-                    <>
+                      </>
+                    ) : (
                       <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                        Aucun dossier Drive pour ce projet.
+                        Le dossier sera créé automatiquement à la fin de l&apos;onboarding (si Google Drive est connecté).
                       </p>
-                      <Button
-                        variant="secondary"
-                        className="mt-3 min-h-11 w-full !py-2 sm:min-h-10"
-                        onClick={handleCreateDriveFolder}
-                        disabled={syncingDrive}
-                      >
-                        {syncingDrive ? 'Synchronisation…' : 'Synchroniser vers Drive'}
-                      </Button>
-                    </>
-                  ) : (
-                    <p className="mt-1 text-xs font-body text-[var(--ink-muted)]">
-                      Le dossier sera créé automatiquement à la fin de l&apos;onboarding (si Google Drive est connecté).
-                    </p>
-                  )}
-                  {driveFeedback ? (
-                    <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{driveFeedback}</p>
-                  ) : null}
-                  {driveError ? (
-                    <p className="mt-2 text-sm font-body text-[var(--danger)]">{driveError}</p>
-                  ) : null}
-                </div>
-              </AsideCard>
-            </aside>
+                    )}
+                    {driveFeedback ? (
+                      <p className="mt-2 text-sm font-body text-[var(--mint-ink)]">{driveFeedback}</p>
+                    ) : null}
+                    {driveError ? (
+                      <p className="mt-2 text-sm font-body text-[var(--danger)]">{driveError}</p>
+                    ) : null}
+                  </div>
+                </AsideCard>
+              </aside>
 
-            <div className="min-w-0 empty:hidden @[52rem]:col-start-1">
-              <ExtractionReviewPanel projectId={project.id} initialExtractions={panelExtractions} />
-            </div>
-            <div className="min-w-0 empty:hidden @[52rem]:col-start-1">
-              <ContractGeneratorPanel
-                projectId={project.id}
-                aiContractsEnabled={aiContractsEnabled}
-                checklistContext={items
-                  .map((item) => item.label?.trim())
-                  .filter((label): label is string => Boolean(label))}
-                initialDocuments={panelDocuments}
-                initialProjectContext={panelContractCtx}
-                signedChecklistPath={signedChecklistPath}
-              />
-            </div>
-            <div className="min-w-0 @[52rem]:col-start-1">
-              <Card>
-                <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Activité</h2>
-                <ClientActivityTimeline key={project.id} events={projectActivity} framed={false} />
-              </Card>
+              <div className="min-w-0 empty:hidden @[52rem]:col-start-1">
+                <ExtractionReviewPanel projectId={project.id} initialExtractions={panelExtractions} />
+              </div>
+              <div className="min-w-0 empty:hidden @[52rem]:col-start-1">
+                <ContractGeneratorPanel
+                  projectId={project.id}
+                  aiContractsEnabled={aiContractsEnabled}
+                  checklistContext={items
+                    .map((item) => item.label?.trim())
+                    .filter((label): label is string => Boolean(label))}
+                  initialDocuments={panelDocuments}
+                  initialProjectContext={panelContractCtx}
+                  signedChecklistPath={signedChecklistPath}
+                />
+              </div>
+              <div className="min-w-0 @[52rem]:col-start-1">
+                <Card>
+                  <h2 className="font-display text-xl font-semibold text-[var(--ink)]">Activité</h2>
+                  <ClientActivityTimeline key={project.id} events={projectActivity} framed={false} />
+                </Card>
+              </div>
             </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
 
-      {showClientModal && project ? (
-        <ClientInfoModal
-          clientName={clientDisplayName}
-          clientId={project.client_id}
-          email={project.client_email}
-          phone={clientJoin?.phone}
-          companyName={clientJoin?.company_name}
-          address={
-            clientJoin
-              ? {
-                  street: clientJoin.address_street,
-                  postal: clientJoin.address_postal_code,
-                  city: clientJoin.address_city,
-                  country: clientJoin.address_country,
-                }
-              : null
-          }
-          invite={
-            project.invite_status && shouldShowResendInvite({ projectStatus: project.status })
-              ? {
-                  text: inviteBannerLabel({
-                    inviteStatus: project.invite_status,
-                    inviteSentAt: project.invite_sent_at,
-                    inviteError: project.invite_error,
-                    hasManualResend,
-                  }).text,
-                  highlighted: inviteHighlighted,
-                  resend:
-                    nextActionShown?.action?.kind === 'resend_invite'
-                      ? null
-                      : {
-                          disabled: resendingInvite || !inviteGate.ok,
-                          title: !inviteGate.ok
-                            ? formatRetryAfterMessage(inviteGate.retryAfterMs ?? 60_000)
-                            : undefined,
-                          onResend: () => {
-                            setShowClientModal(false)
-                            setResendModalError(null)
-                            setShowResendInviteModal(true)
+        {showClientModal && project ? (
+          <ClientInfoModal
+            clientName={clientDisplayName}
+            clientId={project.client_id}
+            email={project.client_email}
+            phone={clientJoin?.phone}
+            companyName={clientJoin?.company_name}
+            address={
+              clientJoin
+                ? {
+                    street: clientJoin.address_street,
+                    postal: clientJoin.address_postal_code,
+                    city: clientJoin.address_city,
+                    country: clientJoin.address_country,
+                  }
+                : null
+            }
+            invite={
+              project.invite_status && shouldShowResendInvite({ projectStatus: project.status })
+                ? {
+                    text: inviteBannerLabel({
+                      inviteStatus: project.invite_status,
+                      inviteSentAt: project.invite_sent_at,
+                      inviteError: project.invite_error,
+                      hasManualResend,
+                    }).text,
+                    highlighted: inviteHighlighted,
+                    resend:
+                      nextActionShown?.action?.kind === 'resend_invite'
+                        ? null
+                        : {
+                            disabled: resendingInvite || !inviteGate.ok,
+                            title: !inviteGate.ok
+                              ? formatRetryAfterMessage(inviteGate.retryAfterMs ?? 60_000)
+                              : undefined,
+                            onResend: () => {
+                              setShowClientModal(false)
+                              setResendModalError(null)
+                              setShowResendInviteModal(true)
+                            },
                           },
-                        },
-                }
-              : null
-          }
-          onClose={closeClientModal}
-        />
-      ) : null}
+                  }
+                : null
+            }
+            onClose={closeClientModal}
+          />
+        ) : null}
 
-      {showDeleteModal && project && (
-        <DeleteProjectModal
-          projectName={project.name?.trim() || project.client_name}
-          loading={deleteLoading}
-          error={deleteError}
-          onCancel={closeDeleteModal}
-          onConfirm={() => void handleDelete()}
-        />
-      )}
+        {showDeleteModal && project && (
+          <DeleteProjectModal
+            projectName={project.name?.trim() || project.client_name}
+            loading={deleteLoading}
+            error={deleteError}
+            onCancel={closeDeleteModal}
+            onConfirm={() => void handleDelete()}
+          />
+        )}
 
-      {showResendInviteModal && project ? (
-        <ResendInviteModal
-          email={project.client_email}
-          hasClientRecord={Boolean(project.client_id)}
-          submitting={resendingInvite}
-          error={resendModalError}
-          confirmDisabled={!inviteGate.ok}
-          disabledTitle={
-            !inviteGate.ok
-              ? formatRetryAfterMessage(inviteGate.retryAfterMs ?? 60_000)
-              : undefined
-          }
-          onClose={() => {
-            setShowResendInviteModal(false)
-            setResendModalError(null)
-          }}
-          onClearError={() => setResendModalError(null)}
-          onConfirm={(email) => void handleConfirmResendInvite(email)}
-        />
-      ) : null}
+        {showResendInviteModal && project ? (
+          <ResendInviteModal
+            email={project.client_email}
+            hasClientRecord={Boolean(project.client_id)}
+            submitting={resendingInvite}
+            error={resendModalError}
+            confirmDisabled={!inviteGate.ok}
+            disabledTitle={
+              !inviteGate.ok
+                ? formatRetryAfterMessage(inviteGate.retryAfterMs ?? 60_000)
+                : undefined
+            }
+            onClose={() => {
+              setShowResendInviteModal(false)
+              setResendModalError(null)
+            }}
+            onClearError={() => setResendModalError(null)}
+            onConfirm={(email) => void handleConfirmResendInvite(email)}
+          />
+        ) : null}
 
-      {toast ? (
-        <div
-          role="status"
-          className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2.5 md:bottom-6 text-sm font-body text-[var(--white)] shadow-lg"
-        >
-          {toast}
-        </div>
-      ) : null}
-    </DashboardLayout>
+        {toast ? (
+          <div
+            role="status"
+            className="fixed bottom-[calc(5.25rem+var(--safe-bottom))] left-1/2 z-50 max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-[var(--radius-sm)] bg-[var(--ink)] px-4 py-2.5 md:bottom-6 text-sm font-body text-[var(--white)] shadow-lg"
+          >
+            {toast}
+          </div>
+        ) : null}
+      </DashboardLayout>
+    </>
   )
 }

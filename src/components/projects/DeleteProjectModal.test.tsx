@@ -49,4 +49,26 @@ describe('DeleteProjectModal', () => {
     expect((screen.getByRole('button', { name: 'Suppression…' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Annuler' }) as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('se ferme avec la touche Échap', () => {
+    const props = renderModal()
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    expect(props.onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('ignore Échap pendant la suppression', () => {
+    const props = renderModal({ loading: true })
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+
+    expect(props.onCancel).not.toHaveBeenCalled()
+  })
+
+  it('place le focus sur Annuler à l’ouverture', () => {
+    renderModal()
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Annuler' }))
+  })
 })

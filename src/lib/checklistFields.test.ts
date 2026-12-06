@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  fieldAutoComplete,
   FIELD_PLACEHOLDERS,
   formatChoiceOptions,
   isInputType,
@@ -145,5 +146,18 @@ describe('resolveFieldPlaceholder', () => {
 
   it('limite à 140 caractères', () => {
     expect(normalizePlaceholderInput('x'.repeat(200))?.length).toBe(140)
+  })
+})
+
+describe('fieldAutoComplete', () => {
+  it('propose le remplissage automatique adapté aux champs email, téléphone et site', () => {
+    expect(fieldAutoComplete('email')).toBe('email')
+    expect(fieldAutoComplete('phone')).toBe('tel')
+    expect(fieldAutoComplete('url')).toBe('url')
+  })
+
+  it('désactive le remplissage automatique ailleurs (pas de « Préremplir le contact »)', () => {
+    expect(fieldAutoComplete('text')).toBe('off')
+    expect(fieldAutoComplete('choice')).toBe('off')
   })
 })

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, CollapsibleCard } from '../ui'
+import { Button, CollapsibleCard, useConfirm } from '../ui'
 import { GeneratedDocumentEditor } from './GeneratedDocumentEditor'
 import { ContractGenerationSkeleton } from './ContractGenerationSkeleton'
 import { ContractDocumentList } from './ContractDocumentList'
@@ -84,6 +84,7 @@ export function ContractGeneratorPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, initialDocuments, initialProjectContext])
 
+  const { confirm, confirmDialog } = useConfirm()
   if (!aiContractsEnabled && documents.length === 0 && !signedChecklistPath) return null
   if (!loaded) return null
 
@@ -104,7 +105,13 @@ export function ContractGeneratorPanel({
   }
 
   const handleDelete = async (documentId: string) => {
-    if (!window.confirm('Supprimer ce brouillon de contrat ?')) return
+    const ok = await confirm({
+      title: 'Supprimer ce brouillon ?',
+      message: 'Le brouillon de contrat sera supprimé. Le contrat déjà signé, s’il existe, est conservé.',
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+    })
+    if (!ok) return
     try {
       await deleteGeneratedDocument(documentId)
       await load()
@@ -244,48 +251,51 @@ export function ContractGeneratorPanel({
         : `${documents.length} document${documents.length > 1 ? 's' : ''} généré${documents.length > 1 ? 's' : ''}`
 
   return (
-    <CollapsibleCard
-      id="project-contract"
-      title="Générer un contrat"
-      summary={contractSummary}
-      className={`w-full min-w-0 ${
-        activeIsDraft ? 'pb-[calc(7.5rem+var(--mobile-nav-height,3.75rem))] md:pb-0' : ''
-      }`}
-    >
-      <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
-        Décrivez la prestation : l&apos;IA rédige un brouillon à partir de votre projet, vos modèles
-        et votre bibliothèque de clauses.
-      </p>
-
-      {!aiContractsEnabled ? (
-        <p className="mt-3 text-xs font-body text-[var(--ink-muted)]">
-          Module désactivé — activez « Génération de contrats » dans Paramètres → Intelligence
-          artificielle.
+    <>
+      {confirmDialog}
+      <CollapsibleCard
+        id="project-contract"
+        title="Générer un contrat"
+        summary={contractSummary}
+        className={`w-full min-w-0 ${
+          activeIsDraft ? 'pb-[calc(7.5rem+var(--mobile-nav-height,3.75rem))] md:pb-0' : ''
+        }`}
+      >
+        <p className="mt-2 text-sm font-body text-[var(--ink-muted)]">
+          Décrivez la prestation : l&apos;IA rédige un brouillon à partir de votre projet, vos modèles
+          et votre bibliothèque de clauses.
         </p>
-      ) : null}
 
-      {aiContractsEnabled && activeIsDraft ? (
-        <>
-          <div className="mt-4">{documentsBlock}</div>
-          <details className="mt-5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
-            <summary className="cursor-pointer text-sm font-body font-medium text-[var(--ink)]">
-              Créer un autre brouillon
-            </summary>
-            <div className="mt-3">{intakeForm}</div>
-          </details>
-        </>
-      ) : null}
+        {!aiContractsEnabled ? (
+          <p className="mt-3 text-xs font-body text-[var(--ink-muted)]">
+            Module désactivé — activez « Génération de contrats » dans Paramètres → Intelligence
+            artificielle.
+          </p>
+        ) : null}
 
-      {aiContractsEnabled && !activeIsDraft ? (
-        <>
-          <div className="mt-4">{intakeForm}</div>
-          {documentsBlock}
-        </>
-      ) : null}
+        {aiContractsEnabled && activeIsDraft ? (
+          <>
+            <div className="mt-4">{documentsBlock}</div>
+            <details className="mt-5 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--surface)] p-3">
+              <summary className="cursor-pointer text-sm font-body font-medium text-[var(--ink)]">
+                Créer un autre brouillon
+              </summary>
+              <div className="mt-3">{intakeForm}</div>
+            </details>
+          </>
+        ) : null}
 
-      {errorMsg && generationPhase !== 'error' ? (
-        <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p>
-      ) : null}
-    </CollapsibleCard>
+        {aiContractsEnabled && !activeIsDraft ? (
+          <>
+            <div className="mt-4">{intakeForm}</div>
+            {documentsBlock}
+          </>
+        ) : null}
+
+        {errorMsg && generationPhase !== 'error' ? (
+          <p className="mt-2 text-sm font-body text-[var(--danger)]">{errorMsg}</p>
+        ) : null}
+      </CollapsibleCard>
+    </>
   )
 }

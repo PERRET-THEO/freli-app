@@ -1,12 +1,14 @@
 import type { LucideIcon } from 'lucide-react'
 import {
   CirclePlus,
+  FileText,
   FilePenLine,
   FolderOpen,
   History,
   LayoutDashboard,
   LogOut,
   PanelLeftClose,
+  Receipt,
   Pin,
   Puzzle,
   ReceiptText,
@@ -111,11 +113,31 @@ export const NEW_PROJECT_NAV: NavDestination = {
   placement: 'action',
 }
 
+/** Créations proposées par la palette ⌘K (les clients se créent avec leur premier projet). */
+export const PALETTE_ACTIONS: NavDestination[] = [
+  NEW_PROJECT_NAV,
+  {
+    id: 'new-quote',
+    label: 'Nouveau devis',
+    to: '/dashboard/documents/nouveau?type=devis',
+    icon: FileText,
+    placement: 'action',
+  },
+  {
+    id: 'new-invoice',
+    label: 'Nouvelle facture',
+    to: '/dashboard/documents/nouveau?type=facture',
+    icon: Receipt,
+    placement: 'action',
+  },
+]
+
 export const NAV_ICONS = {
   search: Search,
   logout: LogOut,
   history: History,
   project: FolderOpen,
+  document: FileText,
   client: UserRound,
   panelCollapse: PanelLeftClose,
   pin: Pin,

@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react'
 import { formatEuro, type PaymentLifecycleState } from '../../lib/payments'
 
 type CompletedItem = {
@@ -35,15 +36,20 @@ export function PortalCompletedState({
 
   return (
     <div className="mb-8 overflow-hidden rounded-[var(--radius-lg)] bg-[var(--white)] p-6 text-center shadow-[0_2px_16px_rgba(13,15,20,0.06)] sm:p-10">
-      <p className="text-5xl animate-bounce">🎉</p>
-      <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-[var(--accent)] sm:text-3xl">Onboarding complété !</h1>
+      <div
+        aria-hidden
+        className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--mint-soft)] text-[var(--mint-ink)]"
+      >
+        <Check className="h-7 w-7" strokeWidth={2.5} />
+      </div>
+      <h1 className="mt-4 font-display text-2xl font-extrabold tracking-tight text-[var(--accent)] sm:text-3xl">C’est tout bon !</h1>
       <p className="mx-auto mt-3 max-w-sm font-body text-base text-[var(--ink-soft)]">
         Merci <strong>{clientName}</strong>, {agencyName} a été notifié et vous contactera très bientôt.
       </p>
       <div className="mx-auto mt-6 max-w-xs space-y-2 text-left">
         {items.map((item) => (
           <div key={item.id} className="flex items-center gap-2 rounded-[var(--radius-sm)] bg-[var(--mint-soft)] px-3 py-2">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0 text-[var(--mint-ink)]"><path d="M3 8.5L6.5 12L13 4" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+            <Check aria-hidden className="h-4 w-4 shrink-0 text-[var(--mint-ink)]" strokeWidth={2.5} />
             <span className="font-body text-sm text-[var(--ink-soft)]">{item.label}</span>
           </div>
         ))}
