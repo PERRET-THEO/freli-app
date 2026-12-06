@@ -17,7 +17,8 @@ export function SettingsSection({ title, description, children, action, classNam
   return (
     <Card className={className}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0 flex-1">
+        {/* Base de 16rem : sur mobile, l'action passe sous le titre au lieu d'écraser la description. */}
+        <div className="min-w-0 flex-[1_1_16rem]">
           <h2 className="font-display text-lg font-semibold text-[var(--ink)]">{title}</h2>
           {description ? (
             <p className="mt-1 max-w-prose text-sm font-body text-[var(--ink-muted)]">{description}</p>
