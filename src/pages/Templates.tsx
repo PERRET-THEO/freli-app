@@ -9,6 +9,7 @@ import { Button, Card, Input, useConfirm } from '../components/ui'
 import { getOrCreateAgency } from '../lib/agency'
 import { fetchAgencyBookingUrl, type AgencyBookingUrlState } from '../lib/agencyBookingUrl'
 import { resolveAgencyContractPdfUrl } from '../lib/contractStorage'
+import { openUrlInNewTab } from '../lib/openUrlInNewTab'
 import { supabase } from '../lib/supabase'
 import { pdfjs, setupPdfWorker } from '../lib/pdfWorker'
 import { ChecklistTemplatesManager } from '../components/checklist/ChecklistTemplatesManager'
@@ -28,17 +29,13 @@ import {
 let pdfOpenLockUntil = 0
 
 /** Ouvre le PDF une seule fois par geste (évite les onglets multiples). */
-function openPdfOnce(url: string) {
+function openContractPdf(storagePathOrUrl: string) {
   const now = Date.now()
   if (now < pdfOpenLockUntil) return
   pdfOpenLockUntil = now + 400
-  window.open(url, '_blank', 'noopener,noreferrer')
-}
-
-async function openContractPdf(storagePathOrUrl: string) {
-  const url = await resolveAgencyContractPdfUrl(storagePathOrUrl)
-  if (!url) return
-  openPdfOnce(url)
+  openUrlInNewTab(() => resolveAgencyContractPdfUrl(storagePathOrUrl), {
+    loadingMessage: 'Ouverture du PDF…',
+  }).catch((error: unknown) => console.error('Ouverture du PDF impossible :', error))
 }
 
 const PRESETS = [
@@ -522,7 +519,7 @@ export function Templates() {
                   template={template}
                   isPositioned={isPositioned(template)}
                   deleting={deletingTemplateId === template.id}
-                  onOpenPdf={(pdfUrl) => void openContractPdf(pdfUrl)}
+                  onOpenPdf={(pdfUrl) => openContractPdf(pdfUrl)}
                   onEditPosition={setEditingTemplate}
                   onSetDefault={setDefault}
                   onRemove={removeTemplate}

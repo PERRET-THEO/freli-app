@@ -9,6 +9,7 @@ import { ContractSectionAccordion } from './ContractSectionAccordion'
 import { ContractReviewRail } from './ContractReviewRail'
 import { ContractReviewChecklist } from './ContractReviewChecklist'
 import { resolveAgencyContractPdfUrl } from '../../lib/contractStorage'
+import { openUrlInNewTab } from '../../lib/openUrlInNewTab'
 import type { ContractProjectContext } from '../../lib/contractProjectContext'
 import {
   deriveContractFlowStep,
@@ -265,9 +266,10 @@ export function GeneratedDocumentEditor({
     setOpeningPdf(true)
     setErrorMsg(null)
     try {
-      const url = await resolveAgencyContractPdfUrl(pdfPath)
-      if (!url) throw new Error('URL PDF indisponible')
-      window.open(url, '_blank', 'noopener,noreferrer')
+      const opened = await openUrlInNewTab(() => resolveAgencyContractPdfUrl(pdfPath), {
+        loadingMessage: 'Ouverture du PDF…',
+      })
+      if (!opened) throw new Error('URL PDF indisponible')
     } catch (reason) {
       setErrorMsg(reason instanceof Error ? reason.message : 'Ouverture du PDF impossible.')
     } finally {

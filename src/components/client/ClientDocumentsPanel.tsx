@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { groupClientDocuments, type ClientDocumentItem } from '../../lib/clientDocuments'
 import { createDocumentSignedUrl } from '../../lib/documentSignedUrl'
+import { openUrlInNewTab } from '../../lib/openUrlInNewTab'
 
 type ClientDocumentsPanelProps = {
   items: ClientDocumentItem[]
@@ -46,10 +47,9 @@ function OpenDocumentButton({ item }: { item: ClientDocumentItem }) {
         const path = item.storagePath ?? item.href
         if (!path) return
         setBusy(true)
-        void createDocumentSignedUrl(path).then((url) => {
-          setBusy(false)
-          if (url) window.open(url, '_blank', 'noopener,noreferrer')
-        })
+        openUrlInNewTab(() => createDocumentSignedUrl(path), { loadingMessage: 'Ouverture du document…' })
+          .catch(() => undefined)
+          .finally(() => setBusy(false))
       }}
     >
       {busy ? '…' : 'Ouvrir'}

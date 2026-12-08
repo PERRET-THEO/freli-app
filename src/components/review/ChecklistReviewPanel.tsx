@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Card } from '../ui'
 import { displayDocumentFilename } from '../../lib/documentDisplay'
 import { createDocumentSignedUrl } from '../../lib/documentSignedUrl'
+import { openUrlInNewTab } from '../../lib/openUrlInNewTab'
 import { formatRelative } from '../../lib/formatRelative'
 import { sendProjectReminderEmail } from '../../lib/resend'
 import { requestSmartReminder } from '../../lib/smartReminders'
@@ -125,14 +126,12 @@ function DocumentOpenLink({ path, label }: { path: string; label: string }) {
         onClick={() => {
           setBusy(true)
           setError(null)
-          void createDocumentSignedUrl(path).then((url) => {
-            setBusy(false)
-            if (!url) {
-              setError('Lien indisponible')
-              return
-            }
-            window.open(url, '_blank', 'noopener,noreferrer')
-          })
+          openUrlInNewTab(() => createDocumentSignedUrl(path), { loadingMessage: 'Ouverture du document…' })
+            .then((opened) => {
+              if (!opened) setError('Lien indisponible')
+            })
+            .catch(() => setError('Lien indisponible'))
+            .finally(() => setBusy(false))
         }}
       >
         {busy ? 'Préparation…' : label}

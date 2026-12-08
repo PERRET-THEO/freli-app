@@ -1,3 +1,4 @@
+import { openUrlInNewTab } from './openUrlInNewTab'
 import { supabase } from './supabase'
 
 async function readInvokeError(error: unknown): Promise<string | null> {
@@ -24,8 +25,7 @@ function humanizeStripeDashboardError(detail: string | null, fallback: string): 
   return message
 }
 
-/** Ouvre l'espace Stripe Express (solde, virements, IBAN) dans un nouvel onglet. */
-export async function openStripeExpressDashboard(): Promise<void> {
+async function fetchStripeDashboardUrl(): Promise<string> {
   const { data, error } = await supabase.functions.invoke('stripe-connect-dashboard', {
     body: {},
   })
@@ -40,6 +40,13 @@ export async function openStripeExpressDashboard(): Promise<void> {
 
   const url = data?.url as string | undefined
   if (!url) throw new Error('Lien Stripe indisponible')
+  return url
+}
 
-  window.open(url, '_blank', 'noopener,noreferrer')
+/**
+ * Ouvre l'espace Stripe Express (solde, virements, IBAN) dans un nouvel onglet.
+ * À appeler directement dans le gestionnaire de clic : l'onglet s'ouvre avant l'appel serveur.
+ */
+export async function openStripeExpressDashboard(): Promise<void> {
+  await openUrlInNewTab(fetchStripeDashboardUrl, { loadingMessage: 'Ouverture de votre espace Stripe…' })
 }

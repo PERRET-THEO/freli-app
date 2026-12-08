@@ -15,6 +15,7 @@ import {
   type ContractProjectContext,
 } from '../../lib/contractProjectContext'
 import { createDocumentSignedUrl } from '../../lib/documentSignedUrl'
+import { openUrlInNewTab } from '../../lib/openUrlInNewTab'
 
 type ContractGeneratorPanelProps = {
   projectId: string
@@ -33,8 +34,9 @@ async function openSignedPath(path: string): Promise<void> {
     window.open(path, '_blank', 'noopener,noreferrer')
     return
   }
-  const url = await createDocumentSignedUrl(path)
-  if (url) window.open(url, '_blank', 'noopener,noreferrer')
+  await openUrlInNewTab(() => createDocumentSignedUrl(path), {
+    loadingMessage: 'Ouverture du contrat signé…',
+  })
 }
 
 export function ContractGeneratorPanel({
